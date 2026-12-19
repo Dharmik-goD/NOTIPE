@@ -1,7 +1,7 @@
 import Foundation
 import os.log
 
-private let realtimeLog = OSLog(subsystem: "com.zachlatta.freeflow", category: "RealtimeTranscription")
+private let realtimeLog = OSLog(subsystem: "so.notype", category: "RealtimeTranscription")
 
 enum RealtimeTranscriptionError: LocalizedError {
     case invalidBaseURL(String)
@@ -48,7 +48,7 @@ final class RealtimeTranscriptionService: RealtimeTranscriptFinalizing {
     private var task: RealtimeWebSocketTask?
     private var receiveTask: Task<Void, Never>?
 
-    private let stateQueue = DispatchQueue(label: "com.zachlatta.freeflow.realtime.state")
+    private let stateQueue = DispatchQueue(label: "so.notype.realtime.state")
     private var finalText: String = ""
     private var partialText: String = ""
     private var finalAwaiter: RealtimeFinalizationAwaiter?

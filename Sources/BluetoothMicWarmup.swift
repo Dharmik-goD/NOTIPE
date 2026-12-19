@@ -8,7 +8,7 @@ import Foundation
 final class BluetoothMicWarmup: @unchecked Sendable {
     static let preferenceKey = "keep_bluetooth_mic_ready"
     let status = CurrentValueSubject<BluetoothMicSession.Status, Never>(.inactive)
-    private let queue = DispatchQueue(label: "com.zachlatta.freeflow.bluetooth-warmup", qos: .utility)
+    private let queue = DispatchQueue(label: "so.notype.bluetooth-warmup", qos: .utility)
     private let session = BluetoothMicSession(hardware: CoreAudioBluetoothMic())
     private var timer: DispatchSourceTimer?
     private var selection: String?
