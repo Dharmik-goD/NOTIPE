@@ -115,94 +115,61 @@ struct SetupView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Scroll the step when it is taller than the window so the
-            // navigation footer below always stays visible (#342).
-            GeometryReader { proxy in
-                ScrollView(.vertical) {
-                    currentStepView
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 40)
-                        .padding(.vertical, 32)
-                        .frame(minHeight: proxy.size.height)
+        ZStack {
+            Onboarding.bg.ignoresSafeArea()
+
+            if currentStep == .welcome {
+                VStack(spacing: 0) {
+                    welcomeStep
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    footerBar
                 }
-            }
-
-            Divider()
-
-            ZStack {
-                stepIndicator
-
-                HStack(alignment: .center) {
-                    Group {
-                        if currentStep != .welcome {
-                            Button("Back") {
-                                keyValidationError = nil
-                                withAnimation {
-                                    currentStep = previousStep(currentStep)
-                                }
+                .transition(.opacity)
+            } else {
+                HStack(spacing: 0) {
+                    checklistColumn
+                        .frame(width: 280)
+                        .background(Onboarding.panel)
+                    Rectangle().fill(Onboarding.line).frame(width: 1)
+                    VStack(spacing: 0) {
+                        // Scroll the step when it is taller than the window so the
+                        // navigation footer below always stays visible (#342).
+                        GeometryReader { proxy in
+                            ScrollView(.vertical) {
+                                currentStepView
+                                    .id(currentStep)
+                                    .transition(.asymmetric(
+                                        insertion: .opacity.combined(with: .offset(x: 24)),
+                                        removal: .opacity
+                                    ))
+                                    .frame(maxWidth: 420)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.horizontal, 36)
+                                    .padding(.vertical, 32)
+                                    .frame(minHeight: proxy.size.height)
                             }
-                            .disabled(isValidatingKey)
                         }
-                    }
-
-                    Spacer()
-
-                    Group {
-                        if currentStep != .ready {
-                            if currentStep == .apiKey {
-                                Button(isValidatingKey ? "Validating..." : "Continue") {
-                                    validateAndContinue()
-                                }
-                                .keyboardShortcut(.defaultAction)
-                                .disabled(apiDraft.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isValidatingKey)
-                            } else if currentStep == .vocabulary {
-                                Button("Continue") {
-                                    saveCustomVocabularyAndContinue()
-                                }
-                                .keyboardShortcut(.defaultAction)
-                            } else if currentStep == .testTranscription {
-                                HStack(spacing: 10) {
-                                    Button("Skip") {
-                                        stopTestHotkeyMonitoring()
-                                        withAnimation {
-                                            currentStep = nextStep(currentStep)
-                                        }
-                                    }
-                                    .buttonStyle(.plain)
-                                    .foregroundStyle(.secondary)
-
-                                    Button("Continue") {
-                                        stopTestHotkeyMonitoring()
-                                        withAnimation {
-                                            currentStep = nextStep(currentStep)
-                                        }
-                                    }
-                                    .keyboardShortcut(.defaultAction)
-                                    .disabled(testPhase != .done || testTranscript.isEmpty || testError != nil)
-                                }
-                            } else {
-                                Button("Continue") {
-                                    withAnimation {
-                                        currentStep = nextStep(currentStep)
-                                    }
-                                }
-                                .keyboardShortcut(.defaultAction)
-                                .disabled(!canContinueFromCurrentStep)
-                            }
-                        } else {
-                            Button("Get Started") {
-                                onComplete()
-                            }
-                            .keyboardShortcut(.defaultAction)
-                        }
+                        footerBar
                     }
                 }
+                .transition(.opacity)
             }
-            .padding(20)
-            .background(Color(nsColor: .windowBackgroundColor))
         }
         .frame(width: SetupWindowLayout.contentWidth)
+        .font(.notypeSans(13.5))
+        .environment(\.colorScheme, .dark)
+        .environment(\.brandAccent, Onboarding.accent)
+        .tint(Onboarding.accent)
+        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: currentStep)
+        .onChange(of: micPermissionGranted) { granted in
+            if granted { autoAdvance(from: .micPermission) }
+        }
+        .onChange(of: accessibilityGranted) { granted in
+            if granted { autoAdvance(from: .accessibility) }
+        }
+        .onChange(of: appState.hasScreenRecordingPermission) { granted in
+            if granted { autoAdvance(from: .screenRecording) }
+        }
         .frame(
             minHeight: SetupWindowLayout.minimumContentHeight,
             idealHeight: SetupWindowLayout.preferredContentHeight,
@@ -257,6 +224,195 @@ struct SetupView: View {
         }
     }
 
+    private var footerBar: some View {
+        HStack(alignment: .center) {
+                    Group {
+                        if currentStep != .welcome {
+                            Button("Back") {
+                                keyValidationError = nil
+                                withAnimation {
+                                    currentStep = previousStep(currentStep)
+                                }
+                            }
+                            .buttonStyle(NotypeGhostButtonStyle())
+                            .disabled(isValidatingKey)
+                        }
+                    }
+
+                    Spacer()
+
+                    Group {
+                        if currentStep != .ready {
+                            if currentStep == .apiKey {
+                                Button(isValidatingKey ? "Validating..." : "Continue") {
+                                    validateAndContinue()
+                                }
+                                .keyboardShortcut(.defaultAction)
+                                .buttonStyle(NotypePrimaryButtonStyle())
+                                .disabled(apiDraft.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isValidatingKey)
+                            } else if currentStep == .vocabulary {
+                                Button("Continue") {
+                                    saveCustomVocabularyAndContinue()
+                                }
+                                .keyboardShortcut(.defaultAction)
+                                .buttonStyle(NotypePrimaryButtonStyle())
+                            } else if currentStep == .testTranscription {
+                                HStack(spacing: 10) {
+                                    Button("Skip") {
+                                        stopTestHotkeyMonitoring()
+                                        withAnimation {
+                                            currentStep = nextStep(currentStep)
+                                        }
+                                    }
+                                    .buttonStyle(NotypeGhostButtonStyle())
+
+                                    Button("Continue") {
+                                        stopTestHotkeyMonitoring()
+                                        withAnimation {
+                                            currentStep = nextStep(currentStep)
+                                        }
+                                    }
+                                    .keyboardShortcut(.defaultAction)
+                                .buttonStyle(NotypePrimaryButtonStyle())
+                                    .disabled(testPhase != .done || testTranscript.isEmpty || testError != nil)
+                                }
+                            } else {
+                                Button("Continue") {
+                                    withAnimation {
+                                        currentStep = nextStep(currentStep)
+                                    }
+                                }
+                                .keyboardShortcut(.defaultAction)
+                                .buttonStyle(NotypePrimaryButtonStyle())
+                                .disabled(!canContinueFromCurrentStep)
+                            }
+                        } else {
+                            Button("Get Started") {
+                                onComplete()
+                            }
+                            .keyboardShortcut(.defaultAction)
+                                .buttonStyle(NotypePrimaryButtonStyle())
+                        }
+                    }
+                }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 16)
+        .overlay(alignment: .top) {
+            Rectangle().fill(Onboarding.line).frame(height: 1)
+        }
+    }
+
+    private enum ChecklistGroup: Int, CaseIterable {
+        case apiKey, microphone, accessibility, screen, shortcuts, personalize, tryIt
+
+        var icon: String {
+            switch self {
+            case .apiKey: return "key.fill"
+            case .microphone: return "mic.fill"
+            case .accessibility: return "hand.raised.fill"
+            case .screen: return "rectangle.dashed"
+            case .shortcuts: return "command"
+            case .personalize: return "slider.horizontal.3"
+            case .tryIt: return "waveform"
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .apiKey: return "API key"
+            case .microphone: return "Microphone"
+            case .accessibility: return "Accessibility"
+            case .screen: return "Screen context"
+            case .shortcuts: return "Shortcuts"
+            case .personalize: return "Personalize"
+            case .tryIt: return "Try it"
+            }
+        }
+
+        var hint: String {
+            switch self {
+            case .apiKey: return "Paste your Groq key"
+            case .microphone: return "To hear you"
+            case .accessibility: return "To type for you"
+            case .screen: return "To spell things right"
+            case .shortcuts: return "Pick your keys"
+            case .personalize: return "Words, startup, look"
+            case .tryIt: return "Say something"
+            }
+        }
+    }
+
+    private func group(for step: SetupStep) -> ChecklistGroup? {
+        switch step {
+        case .welcome, .ready: return nil
+        case .apiKey: return .apiKey
+        case .micPermission: return .microphone
+        case .accessibility: return .accessibility
+        case .screenRecording: return .screen
+        case .holdShortcut, .toggleShortcut, .copyAgainShortcut, .commandMode: return .shortcuts
+        case .vocabulary, .launchAtLogin, .overlayStyle: return .personalize
+        case .testTranscription: return .tryIt
+        }
+    }
+
+    private func mark(for item: ChecklistGroup) -> ChecklistMark {
+        if currentStep == .ready { return .done }
+        guard let current = group(for: currentStep) else { return .pending }
+        if item == current { return .active }
+        return item.rawValue < current.rawValue ? .done : .pending
+    }
+
+    private func caption(for item: ChecklistGroup) -> String {
+        switch mark(for: item) {
+        case .done:
+            switch item {
+            case .microphone, .accessibility, .screen: return "Allowed"
+            default: return "Done"
+            }
+        case .active, .pending:
+            return item.hint
+        }
+    }
+
+    private var checklistColumn: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MascotView(size: 64)
+                .padding(.bottom, 14)
+            Text(currentStep == .ready ? "All set." : "Set up \(AppName.displayName)")
+                .font(.notypeSerif(32))
+                .tracking(-0.4)
+                .foregroundStyle(Onboarding.ink)
+            Text("About a minute. You can change all of this later.")
+                .font(.notypeSans(13))
+                .foregroundStyle(Onboarding.soft)
+                .padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(spacing: 4) {
+                ForEach(ChecklistGroup.allCases, id: \.rawValue) { item in
+                    ChecklistRow(icon: item.icon, title: item.title, caption: caption(for: item), mark: mark(for: item))
+                }
+            }
+            .padding(.top, 22)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 40)
+        .padding(.bottom, 20)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// Like Cap: once a permission lands, hold the granted state for a beat,
+    /// then move on by itself.
+    private func autoAdvance(from step: SetupStep) {
+        guard currentStep == step else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            guard currentStep == step else { return }
+            withAnimation { currentStep = nextStep(step) }
+        }
+    }
+
     @ViewBuilder
     private var currentStepView: some View {
         switch currentStep {
@@ -294,122 +450,25 @@ struct SetupView: View {
     // MARK: - Steps
 
     var welcomeStep: some View {
-        VStack(spacing: 16) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 128, height: 128)
-
-            VStack(spacing: 6) {
-                Text("Welcome to \(AppName.displayName)")
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
-
-                Text("Dictate text anywhere on your Mac.\nHold to talk or tap to toggle dictation.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            MascotView(size: 120)
+            HandwrittenWord(text: "Welcome", size: 104)
+                .padding(.top, 6)
+            Text("to \(AppName.displayName)")
+                .font(.notypeSans(16, .medium))
+                .foregroundStyle(Onboarding.soft)
+                .padding(.top, 2)
+            Spacer(minLength: 0)
+            Button {
+                openURL(notypeRepoURL)
+            } label: {
+                Text("github.com/nishant-Tiwari24/notype")
+                    .font(.notypeSans(12))
+                    .foregroundStyle(Onboarding.faint)
             }
-
-            VStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    AsyncImage(url: URL(string: "https://github.com/nishant-Tiwari24.png")) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image.resizable().aspectRatio(contentMode: .fill)
-                        default:
-                            Color.gray.opacity(0.2)
-                        }
-                    }
-                    .frame(width: 26, height: 26)
-                    .clipShape(Circle())
-
-                    Button {
-                        openURL(notypeRepoURL)
-                    } label: {
-                        Text("nishant-Tiwari24/notype")
-                            .font(.system(.caption, design: .monospaced).weight(.medium))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.notype)
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Image(systemName: "star.fill")
-                            .foregroundStyle(.yellow)
-                            .font(.caption2)
-                        if githubCache.isLoading {
-                            ProgressView().scaleEffect(0.5)
-                        } else if let count = githubCache.starCount {
-                            Text("\(count.formatted()) \(count == 1 ? "star" : "stars")")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(Color.yellow.opacity(0.14)))
-
-                    Button {
-                        openURL(notypeRepoURL)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "star")
-                            Text("Star")
-                        }
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(Color.yellow.opacity(0.18)))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                if !githubCache.recentContributors.isEmpty {
-                    Divider()
-                    HStack(spacing: 8) {
-                        HStack(spacing: -6) {
-                            ForEach(githubCache.recentContributors) { contributor in
-                                Button {
-                                    openURL(contributor.htmlUrl)
-                                } label: {
-                                    AsyncImage(url: contributor.avatarThumbnailUrl) { phase in
-                                        switch phase {
-                                        case .success(let image):
-                                            image.resizable().aspectRatio(contentMode: .fill)
-                                        default:
-                                            Color.gray.opacity(0.2)
-                                        }
-                                    }
-                                    .frame(width: 22, height: 22)
-                                    .clipShape(Circle())
-                                    .overlay(Circle().stroke(Color(nsColor: .windowBackgroundColor), lineWidth: 1.5))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(Text(contributor.login))
-                                .accessibilityHint(Text("Open contributor profile"))
-                            }
-                        }
-                        .clipped()
-                        Text("recent contributors")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                            .fixedSize()
-                        Spacer()
-                    }
-                    .clipped()
-                }
-            }
-            .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.ultraThinMaterial)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                    )
-            )
-
+            .buttonStyle(.plain)
+            .padding(.bottom, 8)
         }
     }
 
@@ -418,15 +477,12 @@ struct SetupView: View {
             Spacer(minLength: 0)
 
             VStack(spacing: 20) {
-                Image(systemName: "key.fill")
-                    .font(.system(size: 60))
-                    .foregroundStyle(Color.notype)
+                StepIcon(systemName: "key.fill")
 
                 Text("API Key")
-                    .font(.title)
-                    .fontWeight(.bold)
+                    .onboardingTitle()
 
-                Text("Enter an API key for your OpenAI-compatible provider. If you are not using Groq, expand the advanced provider settings and enter that provider's base URL and model IDs before continuing.")
+                Text("Paste a Groq key. It never leaves your Mac.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -445,7 +501,7 @@ struct SetupView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.notype.opacity(0.06))
+                            .fill(Onboarding.accent.opacity(0.06))
                     )
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -505,15 +561,12 @@ struct SetupView: View {
 
     var micPermissionStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "mic.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "mic.fill")
 
             Text("Microphone Access")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
-            Text("\(AppName.displayName) needs access to your microphone to record audio for transcription.")
+            Text("So \(AppName.displayName) can hear you.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -521,14 +574,14 @@ struct SetupView: View {
             HStack {
                 Image(systemName: "mic.fill")
                     .frame(width: 24)
-                    .foregroundStyle(Color.notype)
+                    .foregroundStyle(Onboarding.accent)
                 Text("Microphone")
                 Spacer()
                 if micPermissionGranted {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Onboarding.ink)
                     Text("Granted")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Onboarding.ink)
                 } else {
                     Button("Grant Access") {
                         requestMicPermission()
@@ -536,23 +589,19 @@ struct SetupView: View {
                 }
             }
             .padding(12)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(8)
+            .onboardingCard()
 
         }
     }
 
     var accessibilityStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "hand.raised.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "hand.raised.fill")
 
             Text("Accessibility Access")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
-            Text("\(AppName.displayName) needs Accessibility access to paste transcribed text into your apps.")
+            Text("So \(AppName.displayName) can type into your apps.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -560,14 +609,14 @@ struct SetupView: View {
             HStack {
                 Image(systemName: "hand.raised.fill")
                     .frame(width: 24)
-                    .foregroundStyle(Color.notype)
+                    .foregroundStyle(Onboarding.accent)
                 Text("Accessibility")
                 Spacer()
                 if accessibilityGranted {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Onboarding.ink)
                     Text("Granted")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Onboarding.ink)
                 } else {
                     Button("Open Settings") {
                         requestAccessibility()
@@ -575,8 +624,7 @@ struct SetupView: View {
                 }
             }
             .padding(12)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(8)
+            .onboardingCard()
 
         }
         .onAppear {
@@ -589,36 +637,27 @@ struct SetupView: View {
 
     var screenRecordingStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "camera.viewfinder")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "camera.viewfinder")
 
             Text("Screen Recording")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
-            Text("\(AppName.displayName) intelligently adapts the transcription to the current app you're working in (ex. spelling names in an email correctly).")
+            Text("Lets \(AppName.displayName) spell names and terms right for the app you're in.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text("It needs this permission to see which app you're working in and any in-progress work. Nothing is stored on \(AppName.displayName)'s servers (\(AppName.displayName) doesn't have servers).")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack {
                 Image(systemName: "camera.viewfinder")
                     .frame(width: 24)
-                    .foregroundStyle(Color.notype)
+                    .foregroundStyle(Onboarding.accent)
                 Text("Screen Recording")
                 Spacer()
                 if appState.hasScreenRecordingPermission {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Onboarding.ink)
                     Text("Granted")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Onboarding.ink)
                 } else {
                     Button("Grant Access") {
                         appState.requestScreenCapturePermission()
@@ -626,8 +665,7 @@ struct SetupView: View {
                 }
             }
             .padding(12)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(8)
+            .onboardingCard()
 
         }
         .onAppear {
@@ -640,13 +678,10 @@ struct SetupView: View {
 
     var holdShortcutStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "keyboard.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "keyboard.fill")
 
             Text("Hold to Talk Shortcut")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
             Text("Choose the shortcut you want to hold while speaking.\nRelease it to stop unless you latch into tap mode later, or disable hold-to-talk entirely.")
                 .multilineTextAlignment(.center)
@@ -676,13 +711,10 @@ struct SetupView: View {
 
     var toggleShortcutStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "switch.2")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "switch.2")
 
             Text("Tap to Toggle Shortcut")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
             Text("Choose the shortcut you want to tap once to start dictating and tap again to stop.\nIf this shortcut becomes active while you are holding the hold shortcut, \(AppName.displayName) latches into tap mode. You can also disable tap-to-toggle entirely.")
                 .multilineTextAlignment(.center)
@@ -712,13 +744,10 @@ struct SetupView: View {
 
     var copyAgainShortcutStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "doc.on.clipboard")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "doc.on.clipboard")
 
             Text("Paste Again Shortcut")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
             Text("Optional. Choose a shortcut to paste your last transcript again into the active text field, without opening the menu bar. Leave disabled if you do not want one.")
                 .multilineTextAlignment(.center)
@@ -747,13 +776,10 @@ struct SetupView: View {
 
     var vocabularyStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "text.book.closed.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "text.book.closed.fill")
 
             Text("Custom Vocabulary")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
             Text("Add words and phrases that should be preserved in post-processing.")
                 .multilineTextAlignment(.center)
@@ -782,13 +808,10 @@ struct SetupView: View {
 
     var commandModeStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "pencil")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "pencil")
 
             Text("Edit Mode")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
             Text("Transform selected text with a spoken instruction instead of dictating over it.")
                 .multilineTextAlignment(.center)
@@ -854,20 +877,16 @@ struct SetupView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(10)
+            .onboardingCard()
         }
     }
 
     var launchAtLoginStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "sunrise.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "sunrise.fill")
 
             Text("Launch at Login")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
             Text("Start \(AppName.displayName) automatically when you log in so it's always ready.")
                 .multilineTextAlignment(.center)
@@ -877,25 +896,21 @@ struct SetupView: View {
             HStack {
                 Image(systemName: "sunrise.fill")
                     .frame(width: 24)
-                    .foregroundStyle(Color.notype)
+                    .foregroundStyle(Onboarding.accent)
                 Toggle("Launch \(AppName.displayName) at login", isOn: $appState.launchAtLogin)
             }
             .padding(12)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(8)
+            .onboardingCard()
 
         }
     }
 
     var overlayStyleStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "rectangle.dashed")
-                .font(.system(size: 60))
-                .foregroundStyle(Color.notype)
+            StepIcon(systemName: "rectangle.dashed")
 
             Text("Recording overlay style")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
             Text("Choose how the recording indicator looks while \(AppName.displayName) is dictating. You can change this later in Settings.")
                 .multilineTextAlignment(.center)
@@ -943,21 +958,18 @@ struct SetupView: View {
                 switch testPhase {
                 case .idle:
                     VStack(spacing: 20) {
-                        Image(systemName: "mic.fill")
-                            .font(.system(size: 60))
-                            .foregroundStyle(Color.notype)
+                        StepIcon(systemName: "mic.fill")
                             .scaleEffect(testMicPulsing ? 1.15 : 1.0)
                             .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: testMicPulsing)
 
                         Text("Let's Try It Out!")
-                            .font(.title)
-                            .fontWeight(.bold)
+                            .onboardingTitle()
 
                         Text(testShortcutPrompt)
                             .font(.headline)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
-                            .background(Color.notype.opacity(0.1))
+                            .background(Onboarding.accent.opacity(0.1))
                             .cornerRadius(10)
 
                         Text("Say anything — a sentence or two is perfect.")
@@ -969,13 +981,13 @@ struct SetupView: View {
                     VStack(spacing: 20) {
                         ZStack {
                             Circle()
-                                .fill(Color.notype.opacity(0.65))
+                                .fill(Onboarding.accent.opacity(0.65))
                                 .frame(width: 100, height: 100)
 
                             Circle()
-                                .stroke(Color.notype.opacity(0.8), lineWidth: 3)
+                                .stroke(Onboarding.accent.opacity(0.8), lineWidth: 3)
                                 .frame(width: 100, height: 100)
-                                .shadow(color: Color.notype.opacity(0.5), radius: 10)
+                                .shadow(color: Onboarding.accent.opacity(0.5), radius: 10)
 
                             WaveformView(audioLevel: testAudioLevel)
                         }
@@ -983,7 +995,7 @@ struct SetupView: View {
                         Text("Listening...")
                             .font(.title2)
                             .fontWeight(.semibold)
-                            .foregroundStyle(Color.notype)
+                            .foregroundStyle(Onboarding.accent)
                     }
 
                 case .transcribing:
@@ -998,9 +1010,7 @@ struct SetupView: View {
 
                 case .done:
                     VStack(spacing: 16) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 60))
-                            .foregroundStyle(.green)
+                        StepIcon(systemName: "checkmark.circle.fill")
 
                         if let error = testError {
                             Text("Something went wrong")
@@ -1033,8 +1043,7 @@ struct SetupView: View {
                                 .font(.body)
                                 .padding(12)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color(nsColor: .controlBackgroundColor))
-                                .cornerRadius(10)
+                                .onboardingCard()
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
 
                             Text(retryShortcutPrompt)
@@ -1061,13 +1070,10 @@ struct SetupView: View {
 
     var readyStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(.green)
+            StepIcon(systemName: "checkmark.circle.fill")
 
             Text("You're All Set!")
-                .font(.title)
-                .fontWeight(.bold)
+                .onboardingTitle()
 
             Text("\(AppName.displayName) lives in your menu bar.")
                 .multilineTextAlignment(.center)
@@ -1105,7 +1111,7 @@ struct SetupView: View {
         HStack(spacing: 8) {
             ForEach(totalSteps, id: \.rawValue) { step in
                 Circle()
-                    .fill(step == currentStep ? Color.notype : Color.gray.opacity(0.3))
+                    .fill(step == currentStep ? Onboarding.accent : Color.gray.opacity(0.3))
                     .frame(width: 8, height: 8)
             }
         }
@@ -1153,7 +1159,7 @@ struct SetupView: View {
                 .frame(width: 16, alignment: .trailing)
             Text(text)
                 .font(.subheadline)
-                .tint(Color.notype)
+                .tint(Onboarding.accent)
         }
     }
 

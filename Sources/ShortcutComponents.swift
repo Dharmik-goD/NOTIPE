@@ -136,6 +136,7 @@ struct ShortcutRoleSection: View {
 }
 
 private struct ShortcutPresetRow: View {
+    @Environment(\.brandAccent) private var brandAccent
     let title: String
     let isSelected: Bool
     let action: () -> Void
@@ -144,17 +145,17 @@ private struct ShortcutPresetRow: View {
         Button(action: action) {
             HStack {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.notype : Color.secondary)
+                    .foregroundStyle(isSelected ? brandAccent : Color.secondary)
                 Text(title)
                     .foregroundStyle(.primary)
                 Spacer()
             }
             .padding(12)
-            .background(isSelected ? Color.notype.opacity(0.1) : Color(nsColor: .controlBackgroundColor))
+            .background(isSelected ? brandAccent.opacity(0.1) : Color(nsColor: .controlBackgroundColor))
             .cornerRadius(8)
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(isSelected ? Color.notype : Color.clear, lineWidth: 1.5)
+                    .stroke(isSelected ? brandAccent : Color.clear, lineWidth: 1.5)
             )
         }
         .buttonStyle(.plain)
@@ -162,6 +163,7 @@ private struct ShortcutPresetRow: View {
 }
 
 private struct ShortcutCaptureRow: View {
+    @Environment(\.brandAccent) private var brandAccent
     let savedBinding: ShortcutBinding?
     let isSelected: Bool
     @Binding var isCapturing: Bool
@@ -184,7 +186,7 @@ private struct ShortcutCaptureRow: View {
                 } label: {
                     HStack(alignment: .center, spacing: 10) {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : (savedBinding == nil ? "plus.circle" : "circle"))
-                            .foregroundStyle(isSelected ? Color.notype : Color.secondary)
+                            .foregroundStyle(isSelected ? brandAccent : Color.secondary)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(displayedBindingName)
@@ -198,11 +200,11 @@ private struct ShortcutCaptureRow: View {
                         Spacer()
                     }
                     .padding(12)
-                    .background(isSelected ? Color.notype.opacity(0.1) : Color(nsColor: .controlBackgroundColor))
+                    .background(isSelected ? brandAccent.opacity(0.1) : Color(nsColor: .controlBackgroundColor))
                     .cornerRadius(8)
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
-                            .stroke(isSelected ? Color.notype : Color.clear, lineWidth: 1.5)
+                            .stroke(isSelected ? brandAccent : Color.clear, lineWidth: 1.5)
                     )
                 }
                 .buttonStyle(.plain)
@@ -233,7 +235,7 @@ private struct ShortcutCaptureRow: View {
                     systemImage: "keyboard"
                 )
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.notype)
+                    .foregroundStyle(brandAccent)
             }
         }
         .onDisappear {
