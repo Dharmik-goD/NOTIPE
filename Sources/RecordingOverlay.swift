@@ -601,7 +601,7 @@ struct WaveformBar: View {
 
     var body: some View {
         Capsule()
-            .fill(.white)
+            .fill(LinearGradient.notypeWave)
             .frame(width: 3, height: minHeight + (maxHeight - minHeight) * amplitude)
     }
 }
@@ -715,7 +715,7 @@ struct CompactWaveformBar: View {
 
     var body: some View {
         Capsule()
-            .fill(.white)
+            .fill(LinearGradient.notypeWave)
             .frame(width: 2, height: minHeight + (maxHeight - minHeight) * amplitude)
     }
 }
@@ -773,7 +773,7 @@ private struct ProcessingPill: View {
 
     var body: some View {
         Capsule()
-            .fill(.white)
+            .fill(LinearGradient.notypeWave)
             .frame(width: 4, height: minHeight + (maxHeight - minHeight) * amplitude)
             .opacity(opacity)
     }
@@ -913,7 +913,7 @@ private struct CompactProcessingPill: View {
 
     var body: some View {
         Capsule()
-            .fill(.white)
+            .fill(LinearGradient.notypeWave)
             .frame(width: 2, height: minHeight + (maxHeight - minHeight) * amplitude)
             .opacity(opacity)
     }
@@ -927,7 +927,7 @@ struct InitializingDotsView: View {
         HStack(spacing: 4) {
             ForEach(0..<3, id: \.self) { index in
                 Circle()
-                    .fill(.white.opacity(activeDot == index ? 0.9 : 0.25))
+                    .fill(Color.notypeCream.opacity(activeDot == index ? 0.95 : 0.25))
                     .frame(width: 4.5, height: 4.5)
                     .animation(.easeInOut(duration: 0.4), value: activeDot)
             }

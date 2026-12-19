@@ -416,7 +416,7 @@ struct SettingsView: View {
                             .background(
                                 RoundedRectangle(cornerRadius: 6)
                                     .fill(appState.selectedSettingsTab == tab
-                                          ? Color.accentColor.opacity(0.15)
+                                          ? Color.notype.opacity(0.15)
                                           : Color.clear)
                             )
                     }
@@ -613,7 +613,7 @@ struct GeneralSettingsView: View {
                                     .font(.system(.caption, design: .monospaced).weight(.medium))
                             }
                             .buttonStyle(.plain)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.notype)
 
                             Spacer()
 
@@ -839,7 +839,7 @@ struct GeneralSettingsView: View {
                     case .downloading:
                         HStack(spacing: 8) {
                             Image(systemName: "arrow.down.circle.fill")
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(Color.notype)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Downloading update...")
                                     .font(.caption.weight(.semibold))
@@ -894,7 +894,7 @@ struct GeneralSettingsView: View {
                     case .idle:
                         HStack(spacing: 8) {
                             Image(systemName: "arrow.down.circle.fill")
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(Color.notype)
                             Text(updateManager.latestReleaseVersion.isEmpty
                                 ? "A new version of \(AppName.displayName) is available!"
                                 : "\(AppName.displayName) v\(updateManager.latestReleaseVersion) is available!")
@@ -914,7 +914,7 @@ struct GeneralSettingsView: View {
                     }
                 }
                 .padding(10)
-                .background(Color.blue.opacity(0.1))
+                .background(Color.notype.opacity(0.1))
                 .cornerRadius(6)
             }
         }
@@ -1546,7 +1546,7 @@ struct GeneralSettingsView: View {
         HStack {
             Image(systemName: icon)
                 .frame(width: 20)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
             Text(title)
             Spacer()
             if granted {
@@ -1584,17 +1584,17 @@ struct MicrophoneOptionRow: View {
         Button(action: action) {
             HStack {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? .blue : .secondary)
+                    .foregroundStyle(isSelected ? Color.notype : Color.secondary)
                 Text(name)
                     .foregroundStyle(.primary)
                 Spacer()
             }
             .padding(12)
-            .background(isSelected ? Color.blue.opacity(0.1) : Color(nsColor: .controlBackgroundColor))
+            .background(isSelected ? Color.notype.opacity(0.1) : Color(nsColor: .controlBackgroundColor))
             .cornerRadius(8)
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 1.5)
+                    .stroke(isSelected ? Color.notype : Color.clear, lineWidth: 1.5)
             )
         }
         .buttonStyle(.plain)
@@ -1699,7 +1699,7 @@ struct PromptsSettingsView: View {
             if hasNewerDefault {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.notype)
                     Text("A newer default prompt is available.")
                         .font(.caption.weight(.semibold))
                     Spacer()
@@ -1715,7 +1715,7 @@ struct PromptsSettingsView: View {
                     .font(.caption)
                 }
                 .padding(10)
-                .background(Color.blue.opacity(0.1))
+                .background(Color.notype.opacity(0.1))
                 .cornerRadius(6)
             }
 
@@ -1756,7 +1756,7 @@ struct PromptsSettingsView: View {
                 if isCustom {
                     Label("Using custom prompt", systemImage: "pencil")
                         .font(.caption)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.notype)
                 } else {
                     Label("Using default", systemImage: "checkmark.circle")
                         .font(.caption)
@@ -1933,7 +1933,7 @@ struct PromptsSettingsView: View {
             if hasNewerDefault {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.notype)
                     Text("A newer default prompt is available.")
                         .font(.caption.weight(.semibold))
                     Spacer()
@@ -1949,7 +1949,7 @@ struct PromptsSettingsView: View {
                     .font(.caption)
                 }
                 .padding(10)
-                .background(Color.blue.opacity(0.1))
+                .background(Color.notype.opacity(0.1))
                 .cornerRadius(6)
             }
 
@@ -1990,7 +1990,7 @@ struct PromptsSettingsView: View {
                 if isCustom {
                     Label("Using custom prompt", systemImage: "pencil")
                         .font(.caption)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.notype)
                 } else {
                     Label("Using default", systemImage: "checkmark.circle")
                         .font(.caption)
@@ -2034,7 +2034,7 @@ struct PromptsSettingsView: View {
                     } else {
                         Label("Using custom value", systemImage: "pencil")
                             .font(.caption)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.notype)
                     }
                     Spacer()
                     if appState.contextScreenshotMaxDimension != AppState.defaultContextScreenshotMaxDimension {
@@ -2385,7 +2385,7 @@ struct RunLogEntryView: View {
                                         .font(.caption2)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3)
-                                        .background(Color.accentColor.opacity(0.12))
+                                        .background(Color.notype.opacity(0.12))
                                         .cornerRadius(4)
                                 }
                             }
@@ -2424,7 +2424,7 @@ struct RunLogEntryView: View {
                                             }
                                         }
                                         .buttonStyle(.plain)
-                                        .foregroundStyle(Color.accentColor)
+                                        .foregroundStyle(Color.notype)
 
                                         if showContextPrompt {
                                             Text(prompt)
@@ -2528,7 +2528,7 @@ struct RunLogEntryView: View {
                                             }
                                         }
                                         .buttonStyle(.plain)
-                                        .foregroundStyle(Color.accentColor)
+                                        .foregroundStyle(Color.notype)
 
                                         if showPostProcessingPrompt {
                                             Text(prompt)
@@ -2652,7 +2652,7 @@ struct PipelineStepView<Content: View>: View {
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
-                .background(Circle().fill(Color.accentColor))
+                .background(Circle().fill(Color.notype))
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
@@ -2701,7 +2701,7 @@ struct AudioPlayerView: View {
                 Image(systemName: isPlaying ? "stop.fill" : "play.fill")
                     .font(.body)
                     .frame(width: 28, height: 28)
-                    .background(Circle().fill(Color.accentColor.opacity(0.15)))
+                    .background(Circle().fill(Color.notype.opacity(0.15)))
             }
             .buttonStyle(.plain)
 
@@ -2711,7 +2711,7 @@ struct AudioPlayerView: View {
                         .fill(Color.secondary.opacity(0.15))
                         .frame(height: 4)
                     Capsule()
-                        .fill(Color.accentColor)
+                        .fill(Color.notype)
                         .frame(width: max(0, geo.size.width * progress), height: 4)
                 }
                 .frame(maxHeight: .infinity, alignment: .center)

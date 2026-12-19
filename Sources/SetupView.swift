@@ -330,7 +330,7 @@ struct SetupView: View {
                             .font(.system(.caption, design: .monospaced).weight(.medium))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.notype)
 
                     Spacer()
 
@@ -420,7 +420,7 @@ struct SetupView: View {
             VStack(spacing: 20) {
                 Image(systemName: "key.fill")
                     .font(.system(size: 60))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.notype)
 
                 Text("API Key")
                     .font(.title)
@@ -445,7 +445,7 @@ struct SetupView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.blue.opacity(0.06))
+                            .fill(Color.notype.opacity(0.06))
                     )
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -507,7 +507,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "mic.fill")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Microphone Access")
                 .font(.title)
@@ -521,7 +521,7 @@ struct SetupView: View {
             HStack {
                 Image(systemName: "mic.fill")
                     .frame(width: 24)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.notype)
                 Text("Microphone")
                 Spacer()
                 if micPermissionGranted {
@@ -546,7 +546,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "hand.raised.fill")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Accessibility Access")
                 .font(.title)
@@ -560,7 +560,7 @@ struct SetupView: View {
             HStack {
                 Image(systemName: "hand.raised.fill")
                     .frame(width: 24)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.notype)
                 Text("Accessibility")
                 Spacer()
                 if accessibilityGranted {
@@ -591,7 +591,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "camera.viewfinder")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Screen Recording")
                 .font(.title)
@@ -611,7 +611,7 @@ struct SetupView: View {
             HStack {
                 Image(systemName: "camera.viewfinder")
                     .frame(width: 24)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.notype)
                 Text("Screen Recording")
                 Spacer()
                 if appState.hasScreenRecordingPermission {
@@ -642,7 +642,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "keyboard.fill")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Hold to Talk Shortcut")
                 .font(.title)
@@ -678,7 +678,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "switch.2")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Tap to Toggle Shortcut")
                 .font(.title)
@@ -714,7 +714,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "doc.on.clipboard")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Paste Again Shortcut")
                 .font(.title)
@@ -749,7 +749,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "text.book.closed.fill")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Custom Vocabulary")
                 .font(.title)
@@ -784,7 +784,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "pencil")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Edit Mode")
                 .font(.title)
@@ -863,7 +863,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "sunrise.fill")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Launch at Login")
                 .font(.title)
@@ -877,7 +877,7 @@ struct SetupView: View {
             HStack {
                 Image(systemName: "sunrise.fill")
                     .frame(width: 24)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.notype)
                 Toggle("Launch \(AppName.displayName) at login", isOn: $appState.launchAtLogin)
             }
             .padding(12)
@@ -891,7 +891,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "rectangle.dashed")
                 .font(.system(size: 60))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
 
             Text("Recording overlay style")
                 .font(.title)
@@ -945,7 +945,7 @@ struct SetupView: View {
                     VStack(spacing: 20) {
                         Image(systemName: "mic.fill")
                             .font(.system(size: 60))
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.notype)
                             .scaleEffect(testMicPulsing ? 1.15 : 1.0)
                             .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: testMicPulsing)
 
@@ -957,7 +957,7 @@ struct SetupView: View {
                             .font(.headline)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
-                            .background(Color.blue.opacity(0.1))
+                            .background(Color.notype.opacity(0.1))
                             .cornerRadius(10)
 
                         Text("Say anything — a sentence or two is perfect.")
@@ -969,13 +969,13 @@ struct SetupView: View {
                     VStack(spacing: 20) {
                         ZStack {
                             Circle()
-                                .fill(Color.blue.opacity(0.65))
+                                .fill(Color.notype.opacity(0.65))
                                 .frame(width: 100, height: 100)
 
                             Circle()
-                                .stroke(Color.blue.opacity(0.8), lineWidth: 3)
+                                .stroke(Color.notype.opacity(0.8), lineWidth: 3)
                                 .frame(width: 100, height: 100)
-                                .shadow(color: .blue.opacity(0.5), radius: 10)
+                                .shadow(color: Color.notype.opacity(0.5), radius: 10)
 
                             WaveformView(audioLevel: testAudioLevel)
                         }
@@ -983,7 +983,7 @@ struct SetupView: View {
                         Text("Listening...")
                             .font(.title2)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.notype)
                     }
 
                 case .transcribing:
@@ -1105,7 +1105,7 @@ struct SetupView: View {
         HStack(spacing: 8) {
             ForEach(totalSteps, id: \.rawValue) { step in
                 Circle()
-                    .fill(step == currentStep ? Color.blue : Color.gray.opacity(0.3))
+                    .fill(step == currentStep ? Color.notype : Color.gray.opacity(0.3))
                     .frame(width: 8, height: 8)
             }
         }
@@ -1153,7 +1153,7 @@ struct SetupView: View {
                 .frame(width: 16, alignment: .trailing)
             Text(text)
                 .font(.subheadline)
-                .tint(.blue)
+                .tint(Color.notype)
         }
     }
 
@@ -1530,7 +1530,7 @@ private struct InlineTranscribingDots: View {
         HStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { index in
                 Circle()
-                    .fill(Color.blue.opacity(activeDot == index ? 1.0 : 0.3))
+                    .fill(Color.notype.opacity(activeDot == index ? 1.0 : 0.3))
                     .frame(width: 12, height: 12)
                     .scaleEffect(activeDot == index ? 1.3 : 1.0)
                     .animation(.easeInOut(duration: 0.3), value: activeDot)
@@ -1550,7 +1550,7 @@ struct HowToRow: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .frame(width: 24)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.notype)
             Text(text)
                 .foregroundStyle(.secondary)
         }
@@ -1658,7 +1658,7 @@ struct OverlayStyleOptionRow: View {
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20))
-                    .foregroundStyle(isSelected ? Color.blue : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.notype : Color.secondary)
 
                 OverlayStylePreview(isMinimalist: isMinimalist)
 
@@ -1679,7 +1679,7 @@ struct OverlayStyleOptionRow: View {
                     .fill(Color(nsColor: .controlBackgroundColor))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
-                            .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
+                            .stroke(isSelected ? Color.notype : Color.clear, lineWidth: 2)
                     )
             )
         }

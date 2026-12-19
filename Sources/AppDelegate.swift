@@ -116,7 +116,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func presentSettingsWindow() {
         let settingsView = SettingsView()
             .environmentObject(appState)
-        let hostingView = NSHostingView(rootView: settingsView)
+        let hostingView = NSHostingView(rootView: settingsView.tint(Color.notype))
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 780, height: 540),
@@ -169,7 +169,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         window.title = AppName.displayName
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
-        let hostingView = NSHostingView(rootView: setupView)
+        let hostingView = NSHostingView(rootView: setupView.tint(Color.notype))
         // Let the window, not SwiftUI's ideal size, decide the height.
         hostingView.sizingOptions = [.minSize]
         window.contentView = hostingView
