@@ -1,7 +1,7 @@
 import Foundation
 
 @main
-struct FreeFlowTests {
+struct NotypeTests {
     static func main() async {
         await AppContextServiceTests.run()
         await ContextCaptureTests.run()
@@ -31,6 +31,6 @@ struct FreeFlowTests {
         await TranscriptionServiceTests.run()
         await APIConfigurationDraftTests.run()
         WaveformAmplitudeTests.run()
-        print("FreeFlowTests passed")
+        print("NotypeTests passed")
     }
 }
