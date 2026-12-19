@@ -574,6 +574,11 @@ final class AppState: ObservableObject, @unchecked Sendable {
         }
     }
 
+    /// "Type in Terminal, …" routes a dictation to another running app.
+    @Published var isVoiceRoutingEnabled: Bool = UserDefaults.standard.object(forKey: "voice_routing_enabled") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(isVoiceRoutingEnabled, forKey: "voice_routing_enabled") }
+    }
+
     @Published var isPressEnterVoiceCommandEnabled: Bool {
         didSet {
             UserDefaults.standard.set(isPressEnterVoiceCommandEnabled, forKey: pressEnterVoiceCommandStorageKey)
@@ -3002,13 +3007,17 @@ final class AppState: ObservableObject, @unchecked Sendable {
                             self?.lastTranscript = bootstrapTranscript
                         }
                     }
+                    let voiceRoute: VoiceRoute? = await MainActor.run { [weak self] in
+                        guard let self, self.isVoiceRoutingEnabled, !sessionIntent.isCommandMode else { return nil }
+                        return VoiceRouting.route(parsedTranscript.transcript, runningApps: Self.runningAppsForRouting())
+                    }
                     let appContext = await self.contextForTranscription(sessionContext, task: inFlightContextTask)
                     try Task.checkCancellation()
                     await MainActor.run { [weak self] in
                         self?.debugStatusMessage = "Running post-processing"
                     }
                     let result = await self.processTranscript(
-                        parsedTranscript.transcript,
+                        voiceRoute?.text ?? parsedTranscript.transcript,
                         intent: sessionIntent,
                         context: appContext,
                         postProcessingService: postProcessingService,
@@ -3105,11 +3114,18 @@ final class AppState: ObservableObject, @unchecked Sendable {
                                 }
                             }
 
-                            self.insertTranscriptWhenShortcutReleased(
-                                trimmedFinalTranscript, target: textInsertionTarget,
-                                shouldPressEnter: shouldPressEnterAfterPaste,
-                                useOriginalField: useOriginalFieldInsertion
-                            )
+                            if let voiceRoute {
+                                self.deliverRoutedTranscript(
+                                    trimmedFinalTranscript, route: voiceRoute,
+                                    shouldPressEnter: shouldPressEnterAfterPaste
+                                )
+                            } else {
+                                self.insertTranscriptWhenShortcutReleased(
+                                    trimmedFinalTranscript, target: textInsertionTarget,
+                                    shouldPressEnter: shouldPressEnterAfterPaste,
+                                    useOriginalField: useOriginalFieldInsertion
+                                )
+                            }
                         }
 
                         self.audioRecorder.cleanup()
@@ -3574,6 +3590,48 @@ final class AppState: ObservableObject, @unchecked Sendable {
 
     /// Delivers using the start-time mode and target; only definite non-insertion permits fallback paste.
     /// Unconfirmed writes leave recovery to Paste Again instead of risking a duplicate.
+    /// Regular (Dock) apps currently running, excluding Notype itself.
+    static func runningAppsForRouting() -> [VoiceRouteApp] {
+        NSWorkspace.shared.runningApplications.compactMap { app in
+            guard app.activationPolicy == .regular,
+                  let name = app.localizedName,
+                  let bundleID = app.bundleIdentifier,
+                  bundleID != Bundle.main.bundleIdentifier else { return nil }
+            return VoiceRouteApp(name: name, bundleIdentifier: bundleID)
+        }
+    }
+
+    /// Sends a routed dictation: brings the target app forward and pastes into
+    /// its focused field, or opens a Google search.
+    private func deliverRoutedTranscript(_ cleaned: String, route: VoiceRoute, shouldPressEnter: Bool) {
+        let status: String
+        switch route.destination {
+        case .googleSearch:
+            let query = cleaned.trimmingCharacters(in: CharacterSet(charactersIn: ".!?").union(.whitespacesAndNewlines))
+            var components = URLComponents(string: "https://www.google.com/search")
+            components?.queryItems = [URLQueryItem(name: "q", value: query)]
+            if let url = components?.url { NSWorkspace.shared.open(url) }
+            status = "Searched Google"
+        case .app(let target):
+            // Terminals get the words exactly as spoken: cleanup can reword commands.
+            let text = VoiceRouting.isTerminal(target.bundleIdentifier)
+                ? route.text.trimmingCharacters(in: CharacterSet(charactersIn: ".!?").union(.whitespacesAndNewlines))
+                : cleaned
+            guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: target.bundleIdentifier).first else {
+                insertTranscriptWhenShortcutReleased(text, target: nil, shouldPressEnter: shouldPressEnter, useOriginalField: false)
+                return
+            }
+            app.activate(options: [.activateAllWindows])
+            status = "Typed in \(target.name)"
+            lastTranscript = text
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+                self?.insertTranscriptWhenShortcutReleased(text, target: nil, shouldPressEnter: shouldPressEnter, useOriginalField: false)
+            }
+        }
+        statusText = status
+        scheduleReadyStatusReset(after: 3, matching: [status])
+    }
+
     private func insertTranscriptWhenShortcutReleased(
         _ transcript: String, target: AppTextInsertionTarget?, shouldPressEnter: Bool, useOriginalField: Bool
     ) {
