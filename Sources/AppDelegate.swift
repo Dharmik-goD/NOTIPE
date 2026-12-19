@@ -6,6 +6,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NotypeFonts.register()
         NetworkMonitor.shared.start()
 
         let workspace = NSWorkspace.shared.notificationCenter
@@ -167,9 +168,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             defer: false
         )
         window.title = AppName.displayName
+        window.titleVisibility = .hidden
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = Onboarding.nsBackground
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
-        let hostingView = NSHostingView(rootView: setupView.tint(Color.notype))
+        let hostingView = NSHostingView(rootView: setupView)
         // Let the window, not SwiftUI's ideal size, decide the height.
         hostingView.sizingOptions = [.minSize]
         window.contentView = hostingView

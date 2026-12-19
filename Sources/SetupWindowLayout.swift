@@ -8,7 +8,7 @@ import CoreGraphics
 /// Done button and onboarding's Continue button (#342). These helpers keep both
 /// within the space that is actually available.
 enum SetupWindowLayout {
-    static let contentWidth: CGFloat = 520
+    static let contentWidth: CGFloat = 820
     static let preferredContentHeight: CGFloat = 680
     static let minimumContentHeight: CGFloat = 420
 
