@@ -31,6 +31,7 @@ struct NotypeTests {
         await TranscriptionServiceTests.run()
         await APIConfigurationDraftTests.run()
         WaveformAmplitudeTests.run()
+        VoiceRoutingTests.run()
         print("NotypeTests passed")
     }
 }
