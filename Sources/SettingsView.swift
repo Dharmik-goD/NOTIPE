@@ -1347,6 +1347,14 @@ struct GeneralSettingsView: View {
             Text("When the transcription ends with \"press enter\", \(AppName.displayName) removes those words before cleanup, pastes the remaining transcript, then presses Return.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Divider()
+                .padding(.vertical, 2)
+
+            Toggle("Voice routing: \"type in Terminal, …\"", isOn: $appState.isVoiceRoutingEnabled)
+
+            Text("Start with \"type in\" and an open app's name (Terminal, WhatsApp, Slack, VS Code…) and \(AppName.displayName) switches to that app and types the rest there. \"Search … on Google\" opens a Google search. Terminals get your words exactly as spoken.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
