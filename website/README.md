@@ -1,16 +1,15 @@
-# freeflow.zachlatta.com
+# notype.so
 
-Static landing page for FreeFlow.
+Static landing page for Notype.
 
 ## Files
 
 - `index.html` - landing page with SEO metadata, structured data, and the main UI.
 - `assets/app-icon.png` - optimized app icon used by the page and social metadata.
-- `assets/demo.gif` - product demo shown above the fold.
 - `llms.txt` - concise project summary for AI agents and answer engines.
 - `robots.txt` - crawler policy and sitemap pointer.
-- `sitemap.xml` - sitemap for `https://freeflow.zachlatta.com/`.
+- `sitemap.xml` - sitemap for `https://notype.so/`.
 
 ## Deploy
 
-Serve this directory as the web root for `https://freeflow.zachlatta.com/`.
+Serve this directory as the web root for `https://notype.so/`.
