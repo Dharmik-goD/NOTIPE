@@ -382,7 +382,7 @@ struct MenuBarView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
-                    .background(Color.blue)
+                    .background(Color.notype)
 
                 case .installing, .readyToRelaunch:
                     HStack(spacing: 6) {
@@ -395,7 +395,7 @@ struct MenuBarView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
-                    .background(Color.blue)
+                    .background(Color.notype)
 
                 default:
                     Button {
@@ -409,7 +409,7 @@ struct MenuBarView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
-                    .background(Color.blue)
+                    .background(Color.notype)
                 }
             }
 
