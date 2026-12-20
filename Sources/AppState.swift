@@ -241,7 +241,7 @@ final class AppState: ObservableObject, @unchecked Sendable {
     private let pasteAfterShortcutReleaseDelay: TimeInterval = 0.03
     private let pressEnterAfterPasteDelay: TimeInterval = 0.08
     private let clipboardRestoreDelay: TimeInterval = 1.0
-    let maxPipelineHistoryCount = 20
+    let maxPipelineHistoryCount = 500
     static let defaultContextScreenshotMaxDimension = Int(AppContextService.defaultScreenshotMaxDimension)
     static let contextScreenshotDimensionOptions = [1024, 768, 640, 512]
     static let defaultTranscriptionModel = "whisper-large-v3"
@@ -3006,6 +3006,50 @@ final class AppState: ObservableObject, @unchecked Sendable {
                         await MainActor.run { [weak self] in
                             self?.lastTranscript = bootstrapTranscript
                         }
+                    }
+                    // A letter open in Notype's own typewriter takes the dictation directly:
+                    // one model call cleans it and shapes it into text, titles, tables or
+                    // diagrams, and nothing is pasted into another app.
+                    let toTypewriter = await MainActor.run { TypewriterStore.shared.acceptsDictation }
+                    if toTypewriter, !sessionIntent.isCommandMode {
+                        let spoken = parsedTranscript.transcript
+                        let composed = await TypewriterComposer.compose(
+                            transcript: spoken,
+                            apiKey: self.apiKey,
+                            baseURL: self.apiBaseURL,
+                            model: self.postProcessingModel,
+                            vocabulary: self.customVocabulary
+                        )
+                        try Task.checkCancellation()
+                        await MainActor.run {
+                            guard self.isTranscribing else { return }
+                            let written = composed.plainText
+                            self.recordPipelineHistoryEntry(
+                                rawTranscript: spoken,
+                                postProcessedTranscript: written,
+                                postProcessingPrompt: "",
+                                systemPrompt: TypewriterComposer.systemPrompt,
+                                context: Self.disabledContext(),
+                                processingStatus: "Written on a Notype letter",
+                                intent: sessionIntent,
+                                audioFileName: savedAudioFile?.fileName
+                            )
+                            self.transcriptionTask = nil
+                            self.transcribingAudioFileName = nil
+                            if !written.isEmpty { self.lastTranscript = written }
+                            self.isTranscribing = false
+                            self.endCriticalDictationActivity()
+                            self.debugStatusMessage = "Done"
+                            let status = written.isEmpty ? "Nothing to transcribe" : "Written on your letter"
+                            self.statusText = status
+                            self.clearPendingOverlayDismissToken()
+                            self.overlayManager.dismiss()
+                            NotificationCenter.default.post(name: .typewriterCompose, object: composed)
+                            self.audioRecorder.cleanup()
+                            self.refreshAvailableMicrophonesIfNeeded()
+                            self.scheduleReadyStatusReset(after: 3, matching: [status])
+                        }
+                        return
                     }
                     let voiceRoute: VoiceRoute? = await MainActor.run { [weak self] in
                         guard let self, self.isVoiceRoutingEnabled, !sessionIntent.isCommandMode else { return nil }
