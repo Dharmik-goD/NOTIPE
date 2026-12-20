@@ -2,21 +2,87 @@ import AppKit
 import SwiftUI
 
 // Visual building blocks for the Notype onboarding window.
-// Black ink-on-night look: flat surfaces, white type, no gradients.
-// Purely presentational; no setup logic lives here.
+// Retro look, matching the typewriter: textured paper, warm ink, typewriter type,
+// Notype green for the main action. Purely presentational; no setup logic lives here.
 
 enum Onboarding {
-    static let bg = Color(red: 0x0B / 255, green: 0x0B / 255, blue: 0x0C / 255)
-    static let panel = Color(red: 0x13 / 255, green: 0x13 / 255, blue: 0x15 / 255)
-    static let card = Color.white.opacity(0.05)
-    static let cardActive = Color.white.opacity(0.09)
-    static let line = Color.white.opacity(0.09)
-    static let ink = Color(red: 0xFF / 255, green: 0xFF / 255, blue: 0xEB / 255)
-    static let soft = Color(red: 0xA8 / 255, green: 0xA8 / 255, blue: 0x98 / 255)
-    static let faint = Color.white.opacity(0.32)
-    static let accent = Color(red: 0xFF / 255, green: 0xFF / 255, blue: 0xEB / 255)
+    /// Paper, as on a letter.
+    static let bg = Color(red: 0xEC / 255, green: 0xE7 / 255, blue: 0xDC / 255)
+    /// The checklist column: the same paper a shade deeper.
+    static let panel = Color(red: 0xE2 / 255, green: 0xDC / 255, blue: 0xCF / 255)
+    static let card = Color(red: 0x2A / 255, green: 0x28 / 255, blue: 0x25 / 255).opacity(0.04)
+    static let cardActive = Color(red: 0x2A / 255, green: 0x28 / 255, blue: 0x25 / 255).opacity(0.08)
+    static let line = Color(red: 0x2A / 255, green: 0x28 / 255, blue: 0x25 / 255).opacity(0.14)
+    /// Warm typewriter ink.
+    static let ink = Color(red: 0x2A / 255, green: 0x28 / 255, blue: 0x25 / 255)
+    static let soft = Color(red: 0x6B / 255, green: 0x64 / 255, blue: 0x58 / 255)
+    static let faint = Color(red: 0x2A / 255, green: 0x28 / 255, blue: 0x25 / 255).opacity(0.42)
+    /// Notype green.
+    static let accent = Color(red: 0x03 / 255, green: 0x4F / 255, blue: 0x46 / 255)
 
-    static let nsBackground = NSColor(srgbRed: 0x0B / 255, green: 0x0B / 255, blue: 0x0C / 255, alpha: 1)
+    static let nsBackground = NSColor(srgbRed: 0xEC / 255, green: 0xE7 / 255, blue: 0xDC / 255, alpha: 1)
+}
+
+extension Font {
+    /// Onboarding body text: a typewriter face, bold for strong weights.
+    static func retroUI(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        let bold: Set<Font.Weight> = [.semibold, .bold, .heavy, .black]
+        return bold.contains(weight)
+            ? .custom("Courier New", size: size).weight(.bold)
+            : .custom("Courier New", size: size)
+    }
+
+    /// Onboarding headings: Special Elite, the typewriter face used on letters.
+    static func retroTitle(_ size: CGFloat, italic: Bool = false) -> Font {
+        .custom(Ink.typeFont, size: size)
+    }
+}
+
+// MARK: - Welcome
+
+/// The rod slides in and the walnut capsule types a word, with the notype wordmark below.
+struct WelcomeTypewriter: View {
+    let word: String
+    @State private var railIn = false
+    @State private var typed = ""
+    @State private var tick = 0
+
+    var body: some View {
+        GeometryReader { geo in
+            let fontSize: CGFloat = 64
+            let width = Ink.width(of: word, size: fontSize)
+            let startX = (geo.size.width - width) / 2
+            let railY = geo.size.height * 0.62
+            ZStack(alignment: .topLeading) {
+                Text(typed.isEmpty ? " " : typed)
+                    .font(.custom(Ink.typeFont, size: fontSize))
+                    .foregroundStyle(Onboarding.ink.opacity(0.9))
+                    .shadow(color: Onboarding.ink.opacity(0.3), radius: 0.8)
+                    .fixedSize()
+                    .position(x: startX + max(Ink.width(of: typed, size: fontSize), 1) / 2, y: railY - 74)
+                Rail(width: geo.size.width)
+                    .position(x: geo.size.width / 2, y: railY)
+                    .offset(x: railIn ? 0 : -geo.size.width)
+                CapsuleHead(typing: !typed.isEmpty && typed.count < word.count, showCursor: false, tick: tick)
+                    .position(x: startX + Ink.width(of: typed, size: fontSize) + 10, y: railY)
+                    .offset(x: railIn ? 0 : -geo.size.width)
+                    .animation(.interpolatingSpring(stiffness: 240, damping: 22), value: typed.count)
+            }
+        }
+        .onAppear {
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.86)) { railIn = true }
+            for (index, character) in word.enumerated() {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8 + Double(index) * 0.15) {
+                    typed.append(character)
+                    tick += 1
+                    TypewriterSoundPlayer.shared.play(.key)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8 + Double(word.count) * 0.15 + 0.1) {
+                TypewriterSoundPlayer.shared.play(.bell)
+            }
+        }
+    }
 }
 
 // MARK: - Accent environment
@@ -74,7 +140,7 @@ struct HandwrittenWord: View {
     var duration: Double = 1.6
     @State private var progress: CGFloat = 0
 
-    private var font: Font { .notypeSerif(size, italic: true) }
+    private var font: Font { .retroTitle(size, italic: true) }
 
     var body: some View {
         Text(text)
@@ -105,7 +171,7 @@ struct StepIcon: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.notypeSans(size * 0.4, .medium))
+            .font(.retroUI(size * 0.4, .medium))
             .foregroundStyle(Onboarding.ink)
             .frame(width: size, height: size)
             .background(
@@ -128,7 +194,7 @@ extension View {
     /// Step heading: white, medium weight, slightly tight.
     func onboardingTitle() -> some View {
         self
-            .font(.notypeSerif(30))
+            .font(.retroTitle(30))
             .tracking(-0.3)
             .foregroundStyle(Onboarding.ink)
             .multilineTextAlignment(.center)
@@ -170,21 +236,21 @@ struct ChecklistRow: View {
                 if mark == .done {
                     Circle().fill(Onboarding.ink).frame(width: 22, height: 22)
                     Image(systemName: "checkmark")
-                        .font(.notypeSans(10, .bold))
+                        .font(.retroUI(10, .bold))
                         .foregroundStyle(Onboarding.bg)
                         .transition(.scale.combined(with: .opacity))
                 } else {
                     Image(systemName: icon)
-                        .font(.notypeSans(10, .semibold))
+                        .font(.retroUI(10, .semibold))
                         .foregroundStyle(mark == .active ? Onboarding.ink : Onboarding.faint)
                 }
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.notypeSans(13.5, .medium))
+                    .font(.retroUI(13.5, .medium))
                     .foregroundStyle(mark == .pending ? Onboarding.soft : Onboarding.ink)
                 Text(caption)
-                    .font(.notypeSans(11.5))
+                    .font(.retroUI(11.5))
                     .foregroundStyle(mark == .done ? Onboarding.soft : Onboarding.faint)
             }
             Spacer(minLength: 0)
@@ -205,7 +271,7 @@ struct ChecklistRow: View {
 
 // MARK: - Buttons
 
-/// White pill with black text for the primary action.
+/// Notype green pill with paper-coloured text for the primary action.
 struct NotypePrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         PrimaryBody(configuration: configuration)
@@ -217,11 +283,12 @@ struct NotypePrimaryButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.notypeSans(13.5, .semibold))
+                .font(.retroUI(13.5, .semibold))
                 .foregroundStyle(isEnabled ? Onboarding.bg : Onboarding.faint)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 9)
-                .background(Capsule().fill(isEnabled ? Onboarding.ink : Color.white.opacity(0.08)))
+                .background(Capsule().fill(isEnabled ? Onboarding.accent : Onboarding.ink.opacity(0.08)))
+                .shadow(color: .black.opacity(isEnabled ? 0.18 : 0), radius: 0, y: 2)
                 .scaleEffect(configuration.isPressed ? 0.96 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
                 .contentShape(Capsule())
@@ -233,11 +300,11 @@ struct NotypePrimaryButtonStyle: ButtonStyle {
 struct NotypeGhostButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.notypeSans(13.5, .medium))
+            .font(.retroUI(13.5, .medium))
             .foregroundStyle(Onboarding.soft.opacity(configuration.isPressed ? 0.6 : 1))
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .background(Capsule().fill(Color.white.opacity(configuration.isPressed ? 0.1 : 0.05)))
+            .background(Capsule().fill(Onboarding.ink.opacity(configuration.isPressed ? 0.1 : 0.05)))
             .contentShape(Capsule())
     }
 }

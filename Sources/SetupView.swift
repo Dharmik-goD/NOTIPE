@@ -116,7 +116,7 @@ struct SetupView: View {
 
     var body: some View {
         ZStack {
-            Onboarding.bg.ignoresSafeArea()
+            PaperTexture(tone: .cream).ignoresSafeArea()
 
             if currentStep == .welcome {
                 VStack(spacing: 0) {
@@ -156,8 +156,8 @@ struct SetupView: View {
             }
         }
         .frame(width: SetupWindowLayout.contentWidth)
-        .font(.notypeSans(13.5))
-        .environment(\.colorScheme, .dark)
+        .font(.retroUI(13.5))
+        .environment(\.colorScheme, .light)
         .environment(\.brandAccent, Onboarding.accent)
         .tint(Onboarding.accent)
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: currentStep)
@@ -379,11 +379,11 @@ struct SetupView: View {
             MascotView(size: 64)
                 .padding(.bottom, 14)
             Text(currentStep == .ready ? "All set." : "Set up \(AppName.displayName)")
-                .font(.notypeSerif(32))
+                .font(.retroTitle(32))
                 .tracking(-0.4)
                 .foregroundStyle(Onboarding.ink)
             Text("About a minute. You can change all of this later.")
-                .font(.notypeSans(13))
+                .font(.retroUI(13))
                 .foregroundStyle(Onboarding.soft)
                 .padding(.top, 6)
                 .fixedSize(horizontal: false, vertical: true)
@@ -452,19 +452,24 @@ struct SetupView: View {
     var welcomeStep: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            MascotView(size: 120)
-            HandwrittenWord(text: "Welcome", size: 104)
-                .padding(.top, 6)
-            Text("to \(AppName.displayName)")
-                .font(.notypeSans(16, .medium))
-                .foregroundStyle(Onboarding.soft)
-                .padding(.top, 2)
+            WelcomeTypewriter(word: "Welcome")
+                .frame(height: 300)
+            HStack(spacing: 8) {
+                Text("to")
+                    .font(.retroUI(16))
+                    .foregroundStyle(Onboarding.soft)
+                Text("notype")
+                    .font(.custom("EB Garamond", size: 34).weight(.medium))
+                    .kerning(-0.6)
+                    .foregroundStyle(Onboarding.accent)
+            }
+            .padding(.top, 4)
             Spacer(minLength: 0)
             Button {
                 openURL(notypeRepoURL)
             } label: {
                 Text("github.com/nishant-Tiwari24/notype")
-                    .font(.notypeSans(12))
+                    .font(.retroUI(12))
                     .foregroundStyle(Onboarding.faint)
             }
             .buttonStyle(.plain)
