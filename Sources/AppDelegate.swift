@@ -5,10 +5,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var setupWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private var typewriterWindow: NSWindow?
+    private var miniTypewriter: MiniTypewriterController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotypeFonts.register()
         PaperGrain.warmUp()
+        miniTypewriter = MiniTypewriterController(appState: appState)
         NetworkMonitor.shared.start()
 
         let workspace = NSWorkspace.shared.notificationCenter
@@ -139,6 +141,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         typewriterWindow = window
+        Task { @MainActor in TypewriterStore.shared.activeSurface = .window }
+
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { _ in
+            Task { @MainActor in TypewriterStore.shared.activeSurface = .window }
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { _ in
+            Task { @MainActor in
+                if TypewriterStore.shared.activeSurface == .window { TypewriterStore.shared.activeSurface = .none }
+            }
+        }
 
         NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification,

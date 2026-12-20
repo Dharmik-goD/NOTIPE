@@ -14,9 +14,56 @@ final class TypewriterStore: ObservableObject {
     /// True while a letter is open in the typewriter window.
     @Published var letterOpen = false
 
-    /// Dictation goes to the open letter (shaped into text, titles, tables and diagrams)
-    /// when a letter is open and Notype is the app in front.
-    var acceptsDictation: Bool { letterOpen && NSApp.isActive }
+    /// Which Notype surface is in front: the typewriter window or the floating mini typewriter.
+    enum Surface { case window, widget, none }
+    @Published var activeSurface: Surface = .none
+
+    /// The floating mini typewriter is shown on the desktop.
+    @Published var showWidget: Bool {
+        didSet { defaults.set(showWidget, forKey: Keys.widget) }
+    }
+
+    /// Dictation goes to a letter (shaped into text, titles, tables and diagrams) when Notype
+    /// is in front with a letter open, or with the mini typewriter in front.
+    var acceptsDictation: Bool {
+        switch activeSurface {
+        // The typewriter window counts only while Notype is the app in front.
+        case .window: return letterOpen && NSApp.isActive
+        // The mini typewriter is a non-activating panel: it counts while it holds focus.
+        case .widget: return true
+        case .none: return false
+        }
+    }
+
+    /// The letter the mini typewriter writes on, created on first use.
+    var quickLetterID: UUID {
+        if let raw = defaults.string(forKey: Keys.quickLetter), let id = UUID(uuidString: raw),
+           notes.contains(where: { $0.id == id && $0.deletedAt == nil }) {
+            return id
+        }
+        var note = TypewriterNote(style: defaultStyle)
+        note.flower = .yellow
+        notes.insert(note, at: 0)
+        defaults.set(note.id.uuidString, forKey: Keys.quickLetter)
+        scheduleSave()
+        return note.id
+    }
+
+    func letter(_ id: UUID) -> TypewriterNote? {
+        notes.first { $0.id == id && $0.deletedAt == nil }
+    }
+
+    /// Changes one letter by id, keeping the most recently edited letter on top.
+    func updateLetter(_ id: UUID, _ change: (inout TypewriterNote) -> Void) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        change(&notes[index])
+        notes[index].updatedAt = Date()
+        if index != 0 {
+            let note = notes.remove(at: index)
+            notes.insert(note, at: 0)
+        }
+        scheduleSave()
+    }
 
     @Published var correctionMode: CorrectionMode {
         didSet { defaults.set(correctionMode.rawValue, forKey: Keys.correction) }
@@ -68,6 +115,8 @@ final class TypewriterStore: ObservableObject {
 
     private enum Keys {
         static let correction = "typewriter_correction_mode"
+        static let widget = "typewriter_show_widget"
+        static let quickLetter = "typewriter_quick_letter_id"
         static let correctionMigrated = "typewriter_correction_mode_migrated_to_erase"
         static let sound = "typewriter_sound_enabled"
         static let bell = "typewriter_bell_enabled"
@@ -100,6 +149,7 @@ final class TypewriterStore: ObservableObject {
         curvedPaper = defaults.object(forKey: Keys.curved) as? Bool ?? true
         showMachine = defaults.object(forKey: Keys.machine) as? Bool ?? true
         lampOn = defaults.bool(forKey: Keys.lamp)
+        showWidget = defaults.bool(forKey: Keys.widget)
         lampWarmth = defaults.object(forKey: Keys.warmth) as? Double ?? 0.6
         lampIntensity = defaults.object(forKey: Keys.intensity) as? Double ?? 0.7
         lampBeam = defaults.object(forKey: Keys.beam) as? Double ?? 0.55

@@ -369,6 +369,8 @@ struct LetterView: View {
             if let text = notification.object as? String { enqueue(text) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .typewriterCompose)) { notification in
+            // The mini typewriter takes dictation when it is the one in front.
+            guard store.activeSurface != .widget else { return }
             if let composed = notification.object as? ComposedLetter { receive(composed) }
         }
         .animation(.easeInOut(duration: 0.25), value: listening)
@@ -382,7 +384,8 @@ struct LetterView: View {
 
     /// True while Notype is listening to, or writing up, a dictation for this letter.
     private var listening: Bool {
-        store.letterOpen && NSApp.isActive && (appState.isRecording || appState.isTranscribing)
+        store.letterOpen && store.activeSurface == .window && NSApp.isActive
+            && (appState.isRecording || appState.isTranscribing)
     }
 
     // MARK: Paper

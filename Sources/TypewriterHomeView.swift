@@ -253,6 +253,9 @@ struct StudioView: View {
         if shows("Desk lamp") {
             link("Desk lamp", "\(store.lampOn ? "On" : "Off") · or hold the capsule", .night, icon: "lamp.desk")
         }
+        if shows("Mini typewriter") {
+            toggle("Mini typewriter", "A small floating card on your desktop · \(store.showWidget ? "On" : "Off")", $store.showWidget, icon: "rectangle.on.rectangle")
+        }
         if shows("Show the capsule") {
             toggle("Show the capsule", "On Letters & Desk · \(store.showMachine ? "On" : "Off")", $store.showMachine, icon: "eye")
         }
