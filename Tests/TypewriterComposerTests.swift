@@ -58,6 +58,14 @@ enum TypewriterComposerTests {
             if case .block(let t) = parsed.pieces[1] { TestSupport.expectEqual(t.rows, [["1", "Yes"]]) }
         } else { TestSupport.expectEqual("loose parse", "diagram") }
 
+        // Devanagari never reaches the page: it is spelled in Latin letters as a last guard.
+        TestSupport.expectEqual(TypewriterComposer.hasDevanagari("कल मिलते हैं"), true)
+        TestSupport.expectEqual(TypewriterComposer.hasDevanagari("kal milte hain"), false)
+        TestSupport.expectEqual(TypewriterComposer.hasDevanagari(TypewriterComposer.latinized("कल मिलते हैं")), false)
+        TestSupport.expectEqual(TypewriterComposer.latinized("Launch on Friday"), "Launch on Friday")
+        let mixed = ComposedLetter(pieces: [.text("नमस्ते"), .block(LetterBlock(kind: .table, columns: ["नाम"], rows: [["राम"]]))])
+        TestSupport.expectEqual(TypewriterComposer.hasDevanagari(mixed.latinized().plainText), false)
+
         // Garbage gives nil so the caller falls back to the spoken words.
         TestSupport.expectEqual(TypewriterComposer.parse("no json here") == nil, true)
         TestSupport.expectEqual(TypewriterComposer.parse("{\"pieces\":[]}")?.isEmpty, true)
