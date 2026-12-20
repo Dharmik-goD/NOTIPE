@@ -48,6 +48,8 @@ TEST_PRODUCTION_SOURCES = \
 	Sources/UpdateManager.swift \
 	Sources/WaveformAmplitude.swift \
 	Sources/VoiceRoutingCore.swift \
+	Sources/TypewriterCore.swift \
+	Sources/TypewriterComposer.swift \
 	Sources/ShortcutCore/DictationShortcutSessionController.swift \
 	Sources/ShortcutCore/ShortcutMatcher.swift \
 	Sources/ShortcutCore/ShortcutModels.swift
@@ -106,8 +108,9 @@ endif
 	@plutil -replace CFBundleIdentifier -string "$(BUNDLE_ID)" "$(CONTENTS)/Info.plist"
 	@cp $(ICON_ICNS) "$(RESOURCES)/AppIcon.icns"
 	@cp ThirdPartyNotices.md "$(RESOURCES)/"
+	@if [ -d Resources/TypewriterSounds ]; then mkdir -p "$(RESOURCES)/TypewriterSounds" && cp Resources/TypewriterSounds/* "$(RESOURCES)/TypewriterSounds/" 2>/dev/null || true; fi
 	@if [ -f Resources/Mascot.png ]; then cp Resources/Mascot.png "$(RESOURCES)/Mascot.png"; fi
-	@mkdir -p "$(RESOURCES)/Fonts" && cp Resources/Fonts/*.ttf Resources/Fonts/OFL-*.txt "$(RESOURCES)/Fonts/"
+	@mkdir -p "$(RESOURCES)/Fonts" && cp Resources/Fonts/*.ttf Resources/Fonts/OFL-*.txt Resources/Fonts/LICENSE-*.txt "$(RESOURCES)/Fonts/"
 	@plutil -replace NSMicrophoneUsageDescription -string "$(APP_NAME) needs microphone access to transcribe your speech." "$(CONTENTS)/Info.plist"
 	@plutil -replace NSSpeechRecognitionUsageDescription -string "$(APP_NAME) needs speech recognition to convert your voice to text." "$(CONTENTS)/Info.plist"
 	@plutil -replace NSAccessibilityUsageDescription -string "$(APP_NAME) needs accessibility access to detect the text cursor position and paste transcribed text." "$(CONTENTS)/Info.plist"

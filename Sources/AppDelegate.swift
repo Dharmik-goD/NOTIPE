@@ -4,9 +4,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     let appState = AppState()
     var setupWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private var typewriterWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotypeFonts.register()
+        PaperGrain.warmUp()
         NetworkMonitor.shared.start()
 
         let workspace = NSWorkspace.shared.notificationCenter
@@ -23,6 +25,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self,
             selector: #selector(handleShowSettings),
             name: .showSettings,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleShowTypewriter),
+            name: .showTypewriter,
             object: nil
         )
 
@@ -46,13 +54,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func resumeMic(_ notification: Notification) { appState.resumeBluetoothMicWarmup() }
 
     func applicationWillTerminate(_ notification: Notification) {
+        Task { @MainActor in TypewriterStore.shared.saveNow() }
         appState.suspendBluetoothMicWarmup()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         guard appState.hasCompletedSetup else { return true }
         if !flag {
-            showSettingsWindow()
+            showTypewriterWindow()
         }
         return true
     }
@@ -95,6 +104,53 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func handleShowSettings() {
         showSettingsWindow()
+    }
+
+    @objc private func handleShowTypewriter() {
+        showTypewriterWindow()
+    }
+
+    /// The Notype home window: typewriter pages and dictation history.
+    private func showTypewriterWindow() {
+        NSApp.setActivationPolicy(.regular)
+        if let typewriterWindow {
+            typewriterWindow.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        let root = TypewriterRootView()
+            .environmentObject(appState)
+            .tint(Color.notype)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1040, height: 760),
+            styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = AppName.displayName
+        // The paper runs edge to edge, under the window buttons.
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.contentView = NSHostingView(rootView: root)
+        window.isReleasedWhenClosed = false
+        window.setFrameAutosaveName("NotypeTypewriter")
+        if !window.setFrameUsingName("NotypeTypewriter") { window.center() }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        typewriterWindow = window
+
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: window,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in TypewriterStore.shared.saveNow() }
+            if self?.setupWindow == nil, self?.settingsWindow == nil {
+                NSApp.setActivationPolicy(.accessory)
+            }
+            self?.typewriterWindow = nil
+        }
     }
 
     private func showSettingsWindow() {

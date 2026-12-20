@@ -23,3 +23,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Special Elite
+
+The typewriter page uses Special Elite by Astigmatic (Brian J. Bonislawsky), licensed under the Apache License 2.0. The license text ships at Resources/Fonts/LICENSE-SpecialElite.txt.
