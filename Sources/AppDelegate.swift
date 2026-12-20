@@ -10,7 +10,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotypeFonts.register()
         PaperGrain.warmUp()
-        miniTypewriter = MiniTypewriterController(appState: appState)
+        // Started a moment after launch so the typewriter never competes with startup work.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self else { return }
+            self.miniTypewriter = MiniTypewriterController(appState: self.appState)
+        }
         NetworkMonitor.shared.start()
 
         let workspace = NSWorkspace.shared.notificationCenter

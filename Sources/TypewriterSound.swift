@@ -16,7 +16,11 @@ enum TypewriterSound: String, CaseIterable {
 final class TypewriterSoundPlayer {
     static let shared = TypewriterSoundPlayer()
 
-    var isEnabled = true
+    /// Read from settings each time, so nothing has to start the audio engine early.
+    var isEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: "typewriter_sound_enabled") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "typewriter_sound_enabled") }
+    }
 
     private let engine = AVAudioEngine()
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
