@@ -71,7 +71,6 @@ final class TypewriterStore: ObservableObject {
     @Published var soundEnabled: Bool {
         didSet {
             defaults.set(soundEnabled, forKey: Keys.sound)
-            TypewriterSoundPlayer.shared.isEnabled = soundEnabled
         }
     }
     @Published var bellEnabled: Bool {
@@ -172,7 +171,6 @@ final class TypewriterStore: ObservableObject {
             fileURL = nil
         }
 
-        TypewriterSoundPlayer.shared.isEnabled = soundEnabled
         load()
         purgeOldDeleted()
         selectedID = active.first?.id
