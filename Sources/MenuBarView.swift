@@ -343,6 +343,11 @@ struct MenuBarView: View {
                 }
             }
 
+            Button("Open Typewriter") {
+                NotificationCenter.default.post(name: .showTypewriter, object: nil)
+            }
+            .keyboardShortcut("t", modifiers: [.command])
+
             Button("Re-run Setup...") {
                 NotificationCenter.default.post(name: .showSetup, object: nil)
             }
