@@ -348,6 +348,10 @@ struct MenuBarView: View {
             }
             .keyboardShortcut("t", modifiers: [.command])
 
+            Button(TypewriterStore.shared.showWidget ? "Hide Mini Typewriter" : "Show Mini Typewriter") {
+                TypewriterStore.shared.showWidget.toggle()
+            }
+
             Button("Re-run Setup...") {
                 NotificationCenter.default.post(name: .showSetup, object: nil)
             }

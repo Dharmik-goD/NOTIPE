@@ -5,7 +5,7 @@ import AppKit
 /// Each tone is made once and cached.
 enum PaperGrain {
     /// Tile size in pixels; drawn at half that in points so it is sharp on Retina.
-    private static let pixels = 1024
+    private static let pixels = 768
     private static var cache: [PaperTone: NSImage] = [:]
     private static let lock = NSLock()
 
@@ -18,11 +18,10 @@ enum PaperGrain {
         return made
     }
 
-    /// Builds every tone off the main thread so the first window opens without a pause.
+    /// Builds the default cream sheet off the main thread so the first window opens
+    /// without a pause; other papers are made the first time they are used.
     static func warmUp() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            for tone in PaperTone.allCases { _ = image(for: tone) }
-        }
+        DispatchQueue.global(qos: .userInitiated).async { _ = image(for: .cream) }
     }
 
     private static func base(_ tone: PaperTone) -> (Float, Float, Float) {
@@ -36,56 +35,82 @@ enum PaperGrain {
     }
 
     private static func make(tone: PaperTone) -> NSImage {
+        // Fast even in unoptimised builds: colour patches come from tiny noise grids that
+        // Core Graphics scales up smoothly, so only the fine grain is drawn per pixel.
         let size = pixels
         var rng = SeededGenerator(seed: 7 + UInt64(PaperTone.allCases.firstIndex(of: tone) ?? 0))
-
-        // Tileable value noise: random lattices whose edges wrap around.
-        func lattice(_ period: Int) -> [Float] {
-            (0..<(period * period)).map { _ in Float.random(in: -1...1, using: &rng) }
-        }
-        func sample(_ grid: [Float], _ period: Int, _ x: Float, _ y: Float) -> Float {
-            let fx = x * Float(period), fy = y * Float(period)
-            let x0 = Int(fx), y0 = Int(fy)
-            let tx = fx - Float(x0), ty = fy - Float(y0)
-            let sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty)
-            let x1 = (x0 + 1) % period, y1 = (y0 + 1) % period
-            let a = grid[(y0 % period) * period + x0 % period], b = grid[(y0 % period) * period + x1]
-            let c = grid[y1 * period + x0 % period], d = grid[y1 * period + x1]
-            return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy
-        }
-
-        let mottleOctaves: [(period: Int, amp: Float)] = [(3, 0.45), (6, 0.28), (12, 0.16), (24, 0.08), (48, 0.05), (96, 0.03)]
-        let mottle = mottleOctaves.map { (lattice($0.period), $0.period, $0.amp) }
-        let hueOctaves: [(period: Int, amp: Float)] = [(2, 0.6), (5, 0.3), (11, 0.15)]
-        let hue = hueOctaves.map { (lattice($0.period), $0.period, $0.amp) }
-
         let (r0, g0, b0) = base(tone)
-        var data = [UInt8](repeating: 255, count: size * size * 4)
-        for py in 0..<size {
-            let y = Float(py) / Float(size)
-            for px in 0..<size {
-                let x = Float(px) / Float(size)
-                var m: Float = 0
-                for (grid, period, amp) in mottle { m += sample(grid, period, x, y) * amp }
-                var h: Float = 0
-                for (grid, period, amp) in hue { h += sample(grid, period, x, y) * amp }
-                let grain = Float.random(in: -1...1, using: &rng)
-                // Light and dark patches, plus a warm/cool drift across the sheet.
-                let light = 1 + m * 0.055 + grain * 0.016
-                let r = (r0 + h * 0.018) * light
-                let g = (g0 + h * 0.004) * light
-                let b = (b0 - h * 0.026) * light
-                let i = (py * size + px) * 4
-                data[i] = UInt8(max(0, min(255, r * 255)))
-                data[i + 1] = UInt8(max(0, min(255, g * 255)))
-                data[i + 2] = UInt8(max(0, min(255, b * 255)))
-            }
-        }
-
+        let space = CGColorSpaceCreateDeviceRGB()
         guard let context = CGContext(
-            data: &data, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
+            space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return NSImage(size: NSSize(width: size / 2, height: size / 2)) }
+        context.setFillColor(red: CGFloat(r0), green: CGFloat(g0), blue: CGFloat(b0), alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: size, height: size))
+
+        /// A small tileable grid of soft patches, scaled up over the whole tile.
+        /// One pixel of wrapped border on each side keeps the smoothing seamless.
+        func patches(grid: Int, alpha: CGFloat, warmth: Bool) {
+            let padded = grid + 2
+            var bytes = [UInt8](repeating: 0, count: padded * padded * 4)
+            var cells = [(UInt8, UInt8, UInt8, UInt8)](repeating: (0, 0, 0, 0), count: grid * grid)
+            for index in 0..<cells.count {
+                let light = Double.random(in: 0...1, using: &rng)
+                if warmth {
+                    // Warm (amber) or cool (grey-blue) drift.
+                    cells[index] = light > 0.5 ? (200, 150, 80, UInt8(light * 255)) : (90, 110, 140, UInt8((1 - light) * 255))
+                } else {
+                    // Lighter or darker patches.
+                    cells[index] = light > 0.5 ? (255, 255, 250, UInt8((light - 0.5) * 2 * 255)) : (60, 45, 30, UInt8((0.5 - light) * 2 * 255))
+                }
+            }
+            for y in 0..<padded {
+                for x in 0..<padded {
+                    let cell = cells[((y + grid - 1) % grid) * grid + (x + grid - 1) % grid]
+                    let i = (y * padded + x) * 4
+                    let a = Int(cell.3)
+                    bytes[i] = UInt8(Int(cell.0) * a / 255)
+                    bytes[i + 1] = UInt8(Int(cell.1) * a / 255)
+                    bytes[i + 2] = UInt8(Int(cell.2) * a / 255)
+                    bytes[i + 3] = cell.3
+                }
+            }
+            guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+                  let image = CGImage(width: padded, height: padded, bitsPerComponent: 8, bitsPerPixel: 32,
+                                      bytesPerRow: padded * 4, space: space,
+                                      bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                                      provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+            else { return }
+            let cell = CGFloat(size) / CGFloat(grid)
+            context.saveGState()
+            context.interpolationQuality = .high
+            context.setAlpha(alpha)
+            context.draw(image, in: CGRect(x: -cell, y: -cell, width: cell * CGFloat(padded), height: cell * CGFloat(padded)))
+            context.restoreGState()
+        }
+        patches(grid: 3, alpha: 0.05, warmth: true)
+        patches(grid: 4, alpha: 0.07, warmth: false)
+        patches(grid: 9, alpha: 0.05, warmth: false)
+        patches(grid: 22, alpha: 0.035, warmth: false)
+
+        // Fine grain: one random value per pixel, drawn as a faint dark wash.
+        var grain = [UInt8](repeating: 0, count: size * size)
+        var state: UInt32 = 2463534242
+        for index in 0..<grain.count {
+            state ^= state << 13
+            state ^= state >> 17
+            state ^= state << 5
+            grain[index] = UInt8(truncatingIfNeeded: state)
+        }
+        if let provider = CGDataProvider(data: Data(grain) as CFData),
+           let mask = CGImage(maskWidth: size, height: size, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: size,
+                              provider: provider, decode: nil, shouldInterpolate: false) {
+            context.saveGState()
+            context.clip(to: CGRect(x: 0, y: 0, width: size, height: size), mask: mask)
+            context.setFillColor(red: 0.3, green: 0.24, blue: 0.16, alpha: 0.05)
+            context.fill(CGRect(x: 0, y: 0, width: size, height: size))
+            context.restoreGState()
+        }
 
         let S = CGFloat(size)
         /// Draws a mark at its place and, near an edge, again on the far side so the tile wraps.
@@ -107,7 +132,7 @@ enum PaperGrain {
             (0.6, 0.3, 0.28, 0.05...0.1),
         ]
         context.setLineCap(.round)
-        for _ in 0..<1400 {
+        for _ in 0..<800 {
             let x = CGFloat.random(in: 0..<S, using: &rng), y = CGFloat.random(in: 0..<S, using: &rng)
             let length = CGFloat.random(in: 5...26, using: &rng)
             let angle = CGFloat.random(in: 0...(2 * .pi), using: &rng)
@@ -128,7 +153,7 @@ enum PaperGrain {
         }
 
         // Dark specks and a few pale inclusions.
-        for _ in 0..<420 {
+        for _ in 0..<240 {
             let x = CGFloat.random(in: 0..<S, using: &rng), y = CGFloat.random(in: 0..<S, using: &rng)
             let dark = Double.random(in: 0...1, using: &rng) < 0.8
             let r = CGFloat.random(in: dark ? 0.8...2.6 : 1.5...4, using: &rng)
