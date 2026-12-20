@@ -68,6 +68,7 @@ final class TypewriterStore: ObservableObject {
 
     private enum Keys {
         static let correction = "typewriter_correction_mode"
+        static let correctionMigrated = "typewriter_correction_mode_migrated_to_erase"
         static let sound = "typewriter_sound_enabled"
         static let bell = "typewriter_bell_enabled"
         static let curved = "typewriter_curved_paper"
@@ -87,6 +88,12 @@ final class TypewriterStore: ObservableObject {
 
     private init() {
         let defaults = UserDefaults.standard
+        // Backspace erases by default. Early builds defaulted to strike-through, so a saved
+        // "strike" from before the choice was offered is moved to erase once.
+        if !defaults.bool(forKey: Keys.correctionMigrated) {
+            defaults.set(CorrectionMode.erase.rawValue, forKey: Keys.correction)
+            defaults.set(true, forKey: Keys.correctionMigrated)
+        }
         correctionMode = CorrectionMode(rawValue: defaults.string(forKey: Keys.correction) ?? "") ?? .erase
         soundEnabled = defaults.object(forKey: Keys.sound) as? Bool ?? true
         bellEnabled = defaults.object(forKey: Keys.bell) as? Bool ?? true
