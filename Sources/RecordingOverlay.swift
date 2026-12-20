@@ -572,14 +572,18 @@ struct WingedRecordingView: View {
                             .transition(.opacity)
                     } else if showsStopButton {
                         Button(action: onStopButtonPressed) {
-                            Image(systemName: "stop.fill")
-                                .font(.system(size: 7, weight: .bold))
-                                .foregroundStyle(.white)
+                            RoundedRectangle(cornerRadius: 1.5)
+                                .fill(Color.black)
+                                .frame(width: 5, height: 5)
                                 .frame(width: 14, height: 14)
-                                .background(Circle().fill(Color.red.opacity(0.92)))
+                                .background(Circle().fill(Color.notypeCream))
+                                .shadow(color: .black.opacity(0.4), radius: 0, y: 1)
                         }
                         .buttonStyle(.plain)
                         .transition(.opacity)
+                    } else if showsLiveRecordingContent {
+                        PowerLightView()
+                            .transition(.opacity)
                     }
                 }
                 Spacer(minLength: 0)
@@ -596,13 +600,78 @@ struct WingedRecordingView: View {
 struct WaveformBar: View {
     let amplitude: CGFloat
 
-    private let minHeight: CGFloat = 2
+    private let minHeight: CGFloat = 6
     private let maxHeight: CGFloat = 22
 
     var body: some View {
-        Capsule()
-            .fill(LinearGradient.notypeWave)
-            .frame(width: 3, height: minHeight + (maxHeight - minHeight) * amplitude)
+        TypebarShape(capSize: 4.5, stemWidth: 1.6)
+            .frame(width: 5, height: minHeight + (maxHeight - minHeight) * amplitude)
+    }
+}
+
+/// A typewriter typebar: a thin stem with a round key cap, rising with the voice.
+struct TypebarShape: View {
+    let capSize: CGFloat
+    let stemWidth: CGFloat
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Circle()
+                .fill(Color.notypeCream)
+                .frame(width: capSize, height: capSize)
+            Rectangle()
+                .fill(LinearGradient(colors: [Color.notypeCream.opacity(0.9), Color.notypeCream.opacity(0.45)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(width: stemWidth)
+        }
+    }
+}
+
+/// While Notype works: a hairline chrome rail with a tiny walnut capsule sliding along it,
+/// like a carriage typing a line, then returning.
+struct CarriageIndicatorView: View {
+    var width: CGFloat = 34
+    var capsuleWidth: CGFloat = 11
+    var height: CGFloat = 18
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { context in
+            let time = context.date.timeIntervalSinceReferenceDate
+            let cycle = 1.4
+            let phase = time.truncatingRemainder(dividingBy: cycle) / cycle
+            // Steps forward letter by letter for most of the cycle, then a quick carriage return.
+            let typing = 0.82
+            let progress = phase < typing
+                ? (floor(phase / typing * 7) / 7)
+                : 1 - (phase - typing) / (1 - typing)
+            let travel = width - capsuleWidth
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(LinearGradient(colors: [Color(white: 0.85), Color(white: 0.45)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: width, height: 1.6)
+                Capsule()
+                    .fill(LinearGradient(colors: [Color(red: 0.62, green: 0.42, blue: 0.26), Color(red: 0.36, green: 0.22, blue: 0.12)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .overlay(Capsule().fill(Color.white.opacity(0.28)).frame(height: 1.5).offset(y: -1.5).padding(.horizontal, 2))
+                    .frame(width: capsuleWidth, height: capsuleWidth * 0.5)
+                    .offset(x: travel * progress)
+            }
+            .frame(width: width, height: height)
+        }
+    }
+}
+
+/// The Notype green power light, breathing while Notype listens.
+struct PowerLightView: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { context in
+            let breath = 0.55 + 0.45 * (0.5 + 0.5 * sin(context.date.timeIntervalSinceReferenceDate * 3.2))
+            Circle()
+                .fill(Color(red: 0.31, green: 0.78, blue: 0.62))
+                .frame(width: 5, height: 5)
+                .shadow(color: Color(red: 0.31, green: 0.78, blue: 0.62).opacity(breath), radius: 3 * breath)
+                .opacity(0.6 + 0.4 * breath)
+        }
     }
 }
 
@@ -710,13 +779,12 @@ struct CompactWaveformView: View {
 
 struct CompactWaveformBar: View {
     let amplitude: CGFloat
-    private let minHeight: CGFloat = 2
-    private let maxHeight: CGFloat = 14
+    private let minHeight: CGFloat = 4
+    private let maxHeight: CGFloat = 15
 
     var body: some View {
-        Capsule()
-            .fill(LinearGradient.notypeWave)
-            .frame(width: 2, height: minHeight + (maxHeight - minHeight) * amplitude)
+        TypebarShape(capSize: 3.2, stemWidth: 1.1)
+            .frame(width: 3.4, height: minHeight + (maxHeight - minHeight) * amplitude)
     }
 }
 
@@ -780,41 +848,9 @@ private struct ProcessingPill: View {
 }
 
 struct ProcessingIndicatorView: View {
-    @State private var showsExtendedSpinner = false
-    @State private var rotation: Double = 0
-
     var body: some View {
-        ZStack {
-            if showsExtendedSpinner {
-                Circle()
-                    .trim(from: 0.1, to: 0.9)
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .frame(width: 16, height: 16)
-                    .rotationEffect(.degrees(rotation))
-                    .frame(height: 20)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .transition(.opacity)
-                    .onAppear {
-                        rotation = 0
-                        withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) {
-                            rotation = 360
-                        }
-                    }
-            } else {
-                ProcessingWaveformView()
-                    .transition(.opacity)
-            }
-        }
-        .task {
-            showsExtendedSpinner = false
-            do {
-                try await Task.sleep(nanoseconds: 1_000_000_000)
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    showsExtendedSpinner = true
-                }
-            } catch {}
-        }
+        CarriageIndicatorView(width: 54, capsuleWidth: 16, height: 20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -823,41 +859,9 @@ struct ProcessingIndicatorView: View {
 /// spinner so the indicator stays inside the wing without the jolt to
 /// oversized capsules that the full-size indicator produced.
 struct CompactProcessingIndicatorView: View {
-    @State private var showsExtendedSpinner = false
-    @State private var rotation: Double = 0
-
     var body: some View {
-        ZStack {
-            if showsExtendedSpinner {
-                Circle()
-                    .trim(from: 0.1, to: 0.9)
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: 2.0, lineCap: .round))
-                    .frame(width: 12, height: 12)
-                    .rotationEffect(.degrees(rotation))
-                    .frame(height: 18)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .transition(.opacity)
-                    .onAppear {
-                        rotation = 0
-                        withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) {
-                            rotation = 360
-                        }
-                    }
-            } else {
-                CompactProcessingWaveformView()
-                    .transition(.opacity)
-            }
-        }
-        .task {
-            showsExtendedSpinner = false
-            do {
-                try await Task.sleep(nanoseconds: 1_000_000_000)
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    showsExtendedSpinner = true
-                }
-            } catch {}
-        }
+        CarriageIndicatorView()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -1053,7 +1057,7 @@ private struct RecordingElapsedTimeView: View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let seconds = max(0, start.duration(to: .now).components.seconds)
             Text(String(format: "%lld:%02lld", seconds / 60, seconds % 60))
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.custom("Courier New", size: 11).weight(.bold))
                 .foregroundStyle(.white.opacity(0.9))
                 .fixedSize()
                 .frame(minWidth: 40)
