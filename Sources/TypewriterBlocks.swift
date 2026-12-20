@@ -10,17 +10,18 @@ struct BlockView: View {
     let width: CGFloat
     /// True when the block has just arrived and should animate in.
     var animate = false
+    /// The paper visible above the type guide. A diagram takes all of it and is drawn
+    /// centred in it, shrunk to fit, so it never runs off the top of the page.
+    var room: CGFloat = 420
 
-    static func height(of block: LetterBlock, fontSize: CGFloat, width: CGFloat) -> CGFloat {
+    static func height(of block: LetterBlock, fontSize: CGFloat, width: CGFloat, room: CGFloat = 420) -> CGFloat {
         switch block.kind {
         case .title:
             return fontSize * 3.1
         case .table:
             return CGFloat(block.rows.count + 1) * fontSize * 1.9 + 18
         case .diagram:
-            let layout = DiagramLayout(block: block, fontSize: fontSize * 0.8)
-            let scale = min(1, width / max(layout.size.width, 1))
-            return layout.size.height * scale + (block.text.isEmpty ? 16 : fontSize * 2.4)
+            return max(160, room)
         }
     }
 
@@ -40,7 +41,8 @@ struct BlockView: View {
         case .table:
             TableBlock(block: block, style: style, fontSize: fontSize, width: width, animate: animate)
         case .diagram:
-            DiagramBlock(block: block, style: style, fontSize: fontSize, width: width, animate: animate)
+            DiagramBlock(block: block, style: style, fontSize: fontSize, width: width,
+                         height: Self.height(of: block, fontSize: fontSize, width: width, room: room), animate: animate)
         }
     }
 }
@@ -270,12 +272,15 @@ private struct DiagramBlock: View {
     let style: LetterStyle
     let fontSize: CGFloat
     let width: CGFloat
+    let height: CGFloat
     let animate: Bool
     @State private var progress: Double = 0
 
     var body: some View {
         let layout = DiagramLayout(block: block, fontSize: fontSize * 0.8)
-        let scale = min(1, width / max(layout.size.width, 1))
+        let titleRoom: CGFloat = block.text.isEmpty ? 0 : fontSize * 2.2
+        // Fit inside the slot both ways, never enlarge, and keep a little air around it.
+        let scale = min(1, width / max(layout.size.width, 1), (height - titleRoom - 24) / max(layout.size.height, 1))
         VStack(alignment: .center, spacing: 6) {
             if !block.text.isEmpty {
                 Text(block.text)
@@ -289,7 +294,7 @@ private struct DiagramBlock: View {
                 .scaleEffect(scale, anchor: .top)
                 .frame(width: layout.size.width * scale, height: layout.size.height * scale, alignment: .top)
         }
-        .frame(width: width)
+        .frame(width: width, height: height, alignment: .center)
         .onAppear {
             guard animate else { return }
             // One soft sound for the whole drawing, never a burst of key clicks.

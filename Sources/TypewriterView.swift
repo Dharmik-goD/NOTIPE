@@ -417,9 +417,11 @@ struct LetterView: View {
         let style = note.style
         let room = metrics.textBottom - max(top, 70)
         let textWidth = metrics.size.width - metrics.margin * 2
+        // A diagram gets the paper between the top bar and the line being typed.
+        let blockRoom = metrics.textBottom - metrics.lineHeight - max(top, 64)
         func height(_ line: [TypedGlyph]) -> CGFloat {
             if line.count == 1, let block = note.block(line[0].block) {
-                return BlockView.height(of: block, fontSize: metrics.fontSize, width: textWidth)
+                return BlockView.height(of: block, fontSize: metrics.fontSize, width: textWidth, room: blockRoom)
             }
             return metrics.lineHeight
         }
@@ -437,7 +439,7 @@ struct LetterView: View {
             ForEach(Array(shown.enumerated()), id: \.offset) { index, line in
                 if line.count == 1, let block = note.block(line[0].block) {
                     BlockView(block: block, style: style, fontSize: metrics.fontSize, width: textWidth,
-                              animate: block.id == freshBlock)
+                              animate: block.id == freshBlock, room: blockRoom)
                         .frame(height: height(line), alignment: .center)
                         .id(block.id)
                 } else {
@@ -1444,8 +1446,8 @@ struct SheetExportView: View {
                 ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                     if line.count == 1, let block = note.block(line[0].block) {
                         let width = size.width - margin * 2
-                        BlockView(block: block, style: note.style, fontSize: fontSize, width: width)
-                            .frame(height: BlockView.height(of: block, fontSize: fontSize, width: width))
+                        BlockView(block: block, style: note.style, fontSize: fontSize, width: width, room: size.height * 0.42)
+                            .frame(height: BlockView.height(of: block, fontSize: fontSize, width: width, room: size.height * 0.42))
                     } else {
                         Text(TypedText.attributed(line, style: note.style, lineIndex: index))
                             .font(.custom(Ink.typeFont, size: fontSize))
