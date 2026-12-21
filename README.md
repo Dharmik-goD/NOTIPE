@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/nishant-Tiwari24/notype/releases/latest/download/Notype.dmg"><b>⬇ Download Notype.dmg</b></a><br>
+  <b>⬇ Download:</b> I hope you reposted! As soon as we hit 500 reposts, I'll DM you the download link.<br>
   <sub>Works on all Macs (Apple Silicon + Intel) · <a href="https://notype.so">notype.so</a></sub>
 </p>
 
@@ -22,7 +22,7 @@ Notype is a free Mac dictation app. Hold a key, talk, and clean, punctuated text
 
 ## Quick Start
 
-1. Download the app from above or [click here](https://github.com/nishant-Tiwari24/notype/releases/latest/download/Notype.dmg)
+1. Get the app: I hope you reposted! As soon as we hit 500 reposts, I'll DM you the download link.
 2. Get a free Groq API key from [groq.com](https://groq.com/)
 3. Hold `Fn` to talk, or tap `Command-Fn` to start and stop dictation, and have whatever you say pasted into the current text field
 
